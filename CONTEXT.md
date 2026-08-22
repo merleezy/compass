@@ -39,6 +39,8 @@ To make the codebase maintainable and production-ready, our detailed project spe
   - Development bugs squashed, ESM configurations, optional catch bindings, and browser engine gotchas.
 - **[Production Readiness Guide](file:///home/isaac/Code/compass/docs/production-readiness.md)**
   - Standards and checklists for backend reliability, security hardening, database indexing, testing suites, and devops processes.
+- **[User Auth Implementation Plan](docs/user-auth-plan.md)**
+  - Active work plan for the `feat/user-auth-profiles` branch: completed phases, remaining phases, and locked-in decisions.
 - **[TypeScript Migration — Complete](file:///home/isaac/Code/compass/docs/typescript-migration.md)**
   - The JS→TS migration finished 2026-07-10 (full codebase on TS + ESM). Documents the final toolchain, what changed, and the TS concepts introduced.
 

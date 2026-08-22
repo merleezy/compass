@@ -7,6 +7,16 @@ import { Types } from 'mongoose';
 // createdAt/updatedAt exist on all three because every schema uses
 // `timestamps: true`.
 
+export interface IUser {
+  email: string;
+  displayName: string;
+  // Present on documents fetched with `.select('+passwordHash')`; the schema
+  // hides it by default.
+  passwordHash: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface ITask {
   title: string;
   description: string;

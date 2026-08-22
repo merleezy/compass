@@ -5,6 +5,13 @@ import type { ITask } from '../types/models.js';
 // two drift apart, `npm run typecheck` flags it.
 const taskSchema = new Schema<ITask>(
   {
+    // Owner of this task. Indexed because every task query is scoped by it.
+    user: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
     title: {
       type: String,
       required: true,

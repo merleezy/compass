@@ -33,6 +33,11 @@ const tzFrom = (req: Request): string | undefined =>
 const isDuplicateKeyError = (err: unknown): boolean =>
   typeof err === 'object' && err !== null && 'code' in err && err.code === 11000;
 
+// Every route in this controller sits behind requireAuth, so the session is
+// guaranteed to carry a userId; this converts it into an ObjectId for queries.
+const ownerId = (req: Request): Types.ObjectId =>
+  new Types.ObjectId(req.session.userId as string);
+
 // GET /api/habits/today
 // Returns all active habits, with completedToday and currentStreak
 const getHabitsToday = async (req: Request, res: Response) => {
@@ -40,10 +45,10 @@ const getHabitsToday = async (req: Request, res: Response) => {
     const today = getTodayString(tzFrom(req));
     const yesterday = subtractDays(today, 1);
 
-    const habits = await Habit.find({ isActive: true });
+    const habits = await Habit.find({ isActive: true, user: ownerId(req) });
 
     // Fetch today's logs for completedToday flag
-    const todayLogs = await HabitLog.find({ date: today });
+    const todayLogs = await HabitLog.find({ date: today, user: ownerId(req) });
     const completedIds = new Set(todayLogs.map((l) => l.habitId.toString()));
 
     const result = habits.map((habit) => {
@@ -78,7 +83,7 @@ const getHabitsToday = async (req: Request, res: Response) => {
 // Returns all active habits
 const getHabits = async (req: Request, res: Response) => {
   try {
-    const habits = await Habit.find({ isActive: true });
+    const habits = await Habit.find({ isActive: true, user: ownerId(req) });
     res.json(habits);
   } catch (err) {
     console.error('Failed to fetch habits:', err);
@@ -96,7 +101,11 @@ const createHabit = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Habit name is required' });
     }
 
-    const habit = await Habit.create({ name, description });
+    const habit = await Habit.create({
+      user: ownerId(req),
+      name,
+      description,
+    });
     res.status(201).json(habit);
   } catch (err) {
     console.error('Failed to create habit:', err);
@@ -111,7 +120,7 @@ const logHabit = async (req: Request, res: Response) => {
     const today = getTodayString(tzFrom(req));
     const yesterday = subtractDays(today, 1);
 
-    const habit = await Habit.findById(req.params.id);
+    const habit = await Habit.findOne({ _id: req.params.id, user: ownerId(req) });
     if (!habit) {
       return res.status(404).json({ error: 'Habit not found' });
     }
@@ -120,6 +129,7 @@ const logHabit = async (req: Request, res: Response) => {
     // real ObjectId from it — validateObjectId already guaranteed it's valid.
     const log = await HabitLog.create({
       habitId: new Types.ObjectId(String(req.params.id)),
+      user: ownerId(req),
       date: today,
     });
 
@@ -155,10 +165,11 @@ const unlogHabit = async (req: Request, res: Response) => {
 
     const deletedLog = await HabitLog.findOneAndDelete({
       habitId: req.params.id,
+      user: ownerId(req),
       date: today,
     });
 
-    const habit = await Habit.findById(req.params.id);
+    const habit = await Habit.findOne({ _id: req.params.id, user: ownerId(req) });
     if (!habit) {
       return res.status(404).json({ error: 'Habit not found' });
     }
@@ -173,7 +184,7 @@ const unlogHabit = async (req: Request, res: Response) => {
       if (currentStreak > 0) {
         lastLoggedDate = yesterday;
       } else {
-        const lastLog = await HabitLog.findOne({ habitId: req.params.id }).sort({
+        const lastLog = await HabitLog.findOne({ habitId: req.params.id, user: ownerId(req) }).sort({
           date: -1,
         });
         if (lastLog) lastLoggedDate = lastLog.date;
@@ -196,8 +207,10 @@ const unlogHabit = async (req: Request, res: Response) => {
 // Deletes a habit
 const deleteHabit = async (req: Request, res: Response) => {
   try {
-    const habit = await Habit.findByIdAndUpdate(
-      req.params.id,
+    // findOneAndUpdate (not findByIdAndUpdate): its first argument is a real
+    // filter object, so the user condition actually scopes the match.
+    const habit = await Habit.findOneAndUpdate(
+      { _id: req.params.id, user: ownerId(req) },
       { isActive: false },
       { returnDocument: 'after' },
     );
@@ -220,8 +233,8 @@ const editHabit = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Habit name is required' });
     }
 
-    const habit = await Habit.findByIdAndUpdate(
-      req.params.id,
+    const habit = await Habit.findOneAndUpdate(
+      { _id: req.params.id, user: ownerId(req) },
       { name, description },
       { returnDocument: 'after' },
     );

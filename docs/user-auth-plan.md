@@ -1,7 +1,7 @@
 # User Auth & Profiles - Implementation Plan
 
 Working plan for the `feat/user-auth-profiles` branch.
-Phases 1 and 2 are complete and committed; Phases 3-6 remain.
+Phases 1-3 are complete and committed; Phases 4-6 remain.
 
 ## Decisions Locked In
 
@@ -33,13 +33,14 @@ Phases 1 and 2 are complete and committed; Phases 3-6 remain.
 
 ## Remaining Work
 
-### Phase 3 - Scope All Data to Users
+### Phase 3 - Scope All Data to Users (complete, uncommitted at time of writing)
 
-1. Add `user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true }` to the Habit, Task, and HabitLog schemas, plus update `types/models.ts`.
-2. Apply `requireAuth` to the habits and tasks routers.
-3. Add a user filter from `req.session.userId` to every controller query; stamp the owner on every create. This includes streak logic in habitController.
-4. Update tests: helper that creates a user and returns an authenticated supertest agent; rewrite existing habit/task tests to authenticate first.
-5. Gate: full server test suite green.
+1. Added `user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true }` to the Habit, Task, and HabitLog schemas, plus updated `types/models.ts`.
+2. Applied `requireAuth` to the habits and tasks routers via `router.use(requireAuth)`.
+3. Every controller query filters by an `ownerId(req)` helper built from `req.session.userId`; every create stamps the owner. Streak logic in habitController included.
+   - Gotcha discovered here: `findByIdAndUpdate`/`findByIdAndDelete` treat their first argument as the `_id` value only, so extra filter conditions are silently dropped. Ownership checks use `findOneAndUpdate`/`findOneAndDelete`, whose first argument is a real conditions object.
+4. Tests: `tests/helpers.ts` exports `authAgent()` which registers through the real API and returns `{ agent, userId }`. Habit/task tests rewritten to seed owned documents; each suite gained a 401 gate test and cross-user isolation tests.
+5. Gate passed: full server test suite green (61 tests).
 
 ### Phase 4 - Client Auth Plumbing
 

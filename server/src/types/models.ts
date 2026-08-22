@@ -18,6 +18,7 @@ export interface IUser {
 }
 
 export interface ITask {
+  user: Types.ObjectId;
   title: string;
   description: string;
   dueDate: string | null;
@@ -28,6 +29,7 @@ export interface ITask {
 }
 
 export interface IHabit {
+  user: Types.ObjectId;
   name: string;
   description: string;
   isActive: boolean;
@@ -42,6 +44,7 @@ export interface IHabitLog {
   // `Types.ObjectId` is the *value* type (what the field is on a fetched
   // document); `Schema.Types.ObjectId` in the model is the *schema config*.
   habitId: Types.ObjectId;
+  user: Types.ObjectId;
   date: string;
   createdAt: Date;
   updatedAt: Date;

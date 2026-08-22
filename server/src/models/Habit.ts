@@ -3,6 +3,14 @@ import type { IHabit } from '../types/models.js';
 
 const habitSchema = new Schema<IHabit>(
   {
+    // Owner of this habit. Indexed because every habit query is scoped by it.
+    user: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+
     name: {
       type: String,
       required: true,

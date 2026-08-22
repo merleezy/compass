@@ -1,3 +1,40 @@
+# Agent Instructions: Compass
+
+## Project Snapshot
+
+Personal life dashboard (habits, tasks, goals, reflections). TypeScript everywhere, native ESM (`"type": "module"` in both packages), Express 5, React 19, Vite 7, Tailwind v4, Mongoose. Two independent npm packages under `client/` and `server/` — **no workspaces**; the root `package.json` only has `npm run client` / `npm run server` dev shortcuts. Run every other script from inside the package directory.
+
+## Commands & Verification
+
+All scripts run per package (`cd client` or `cd server`). CI (`.github/workflows/ci.yml`, Node 22) runs per package: `typecheck → lint → test → build`.
+
+```bash
+cd server && npm test                          # vitest integration tests
+cd server && npx vitest run tests/habits.test.ts   # single test file
+```
+
+- **Server tests hit a real MongoDB** (`compass_test` DB) and wipe all collections before each test. They fail immediately unless `DB_TEST_URI` is set (`server/tests/setup.ts`) — it can live in `server/.env`; CI exports `mongodb://localhost:27017/compass_test`. Start Mongo first: root `.env` with Docker creds, then `docker compose up -d`.
+- **The client has no tests.** Verify client changes with `typecheck`, `lint`, and `build` only.
+
+## Environment Files
+
+Three separate env files are required to run locally (see README):
+
+- Root `.env` — `MONGO_ROOT_USERNAME/PASSWORD` for docker-compose only
+- `server/.env` — `PORT`, `MONGODB_URI`
+- `client/.env.local` — `VITE_API_URL`
+
+## Conventions
+
+- Prettier: single quotes, trailing commas, width 100 (`.prettierrc`).
+- Design system = Tailwind v4 `@theme` tokens in `client/src/index.css`; use those tokens, don't hardcode colors.
+- React pattern: pages own state/data fetching; components under `components/` are presentational ("Smart Parent / Dumb Child").
+- Current project state and known UI stubs (pages that intentionally render nothing) live in `CONTEXT.md` — check it before assuming something is broken.
+- Deep docs: `docs/architecture.md` (models + API reference), `docs/design-system.md`, `docs/roadmap.md`.
+- Isaac develops inside WSL (Ubuntu); frontend, backend, and Mongo run in separate terminals.
+
+---
+
 # Agent Persona: Senior Engineer & Technical Mentor
 
 ## Role & Identity

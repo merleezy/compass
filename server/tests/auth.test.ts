@@ -1,0 +1,129 @@
+import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import app from '../src/app.js';
+
+const GENERIC_AUTH_ERROR = 'Invalid email or password';
+
+const VALID_USER = {
+  email: 'test@example.com',
+  password: 'password123',
+  displayName: 'Test User',
+};
+
+type Agent = ReturnType<typeof request.agent>;
+
+// A fresh agent keeps its own cookie jar, simulating one browser session.
+const newAgent = (): Agent => request.agent(app);
+
+// Registering also starts a session (auto-login), so the returned agent is
+// already authenticated.
+const registeredAgent = async (overrides: Record<string, unknown> = {}): Promise<Agent> => {
+  const agent = newAgent();
+  await agent.post('/api/auth/register').send({ ...VALID_USER, ...overrides });
+  return agent;
+};
+
+describe('Auth API', () => {
+  describe('POST /api/auth/register', () => {
+    it('creates the user, starts a session, and never leaks the password hash', async () => {
+      const res = await newAgent().post('/api/auth/register').send(VALID_USER);
+
+      expect(res.statusCode).toBe(201);
+      expect(res.body).toEqual({
+        id: expect.any(String),
+        email: VALID_USER.email,
+        displayName: VALID_USER.displayName,
+      });
+      expect(JSON.stringify(res.body)).not.toContain('passwordHash');
+      expect(res.headers['set-cookie']).toBeDefined();
+    });
+
+    it('rejects a duplicate email with 409', async () => {
+      const agent = newAgent();
+
+      await agent.post('/api/auth/register').send(VALID_USER);
+      const res = await agent.post('/api/auth/register').send({
+        ...VALID_USER,
+        email: VALID_USER.email.toUpperCase(), // uniqueness must be case-insensitive
+      });
+
+      expect(res.statusCode).toBe(409);
+      expect(res.body.error).toBe('Email already registered');
+    });
+
+    it.each([
+      ['invalid email', { email: 'not-an-email' }],
+      ['short password', { password: 'short' }],
+      ['missing display name', { displayName: '' }],
+      ['oversized display name', { displayName: 'x'.repeat(51) }],
+    ])('rejects %s with 400', async (_label, overrides) => {
+      const res = await newAgent().post('/api/auth/register').send({ ...VALID_USER, ...overrides });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body.error).toBeDefined();
+    });
+  });
+
+  describe('POST /api/auth/login', () => {
+    it('logs in with correct credentials and sets the session cookie', async () => {
+      await registeredAgent();
+
+      const res = await newAgent().post('/api/auth/login').send(VALID_USER);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.email).toBe(VALID_USER.email);
+      expect(res.headers['set-cookie']).toBeDefined();
+    });
+
+    it('returns the same generic error for a wrong password as for an unknown email', async () => {
+      await registeredAgent();
+
+      const wrongPassword = await newAgent()
+        .post('/api/auth/login')
+        .send({ ...VALID_USER, password: 'wrong-password' });
+      const unknownEmail = await newAgent().post('/api/auth/login').send({
+        email: 'nobody@example.com',
+        password: VALID_USER.password,
+      });
+
+      expect(wrongPassword.statusCode).toBe(401);
+      expect(unknownEmail.statusCode).toBe(401);
+      // Identical messages prevent account enumeration.
+      expect(wrongPassword.body.error).toBe(GENERIC_AUTH_ERROR);
+      expect(unknownEmail.body.error).toBe(GENERIC_AUTH_ERROR);
+    });
+  });
+
+  describe('GET /api/auth/me', () => {
+    it('returns 401 without a session', async () => {
+      const res = await request(app).get('/api/auth/me');
+
+      expect(res.statusCode).toBe(401);
+    });
+
+    it('returns the signed-in user for a session cookie', async () => {
+      const agent = await registeredAgent();
+
+      const res = await agent.get('/api/auth/me');
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toEqual({
+        id: expect.any(String),
+        email: VALID_USER.email,
+        displayName: VALID_USER.displayName,
+      });
+    });
+  });
+
+  describe('POST /api/auth/logout', () => {
+    it('ends the session so /me stops working afterwards', async () => {
+      const agent = await registeredAgent();
+
+      const logoutRes = await agent.post('/api/auth/logout');
+      const meRes = await agent.get('/api/auth/me');
+
+      expect(logoutRes.statusCode).toBe(200);
+      expect(meRes.statusCode).toBe(401);
+    });
+  });
+});

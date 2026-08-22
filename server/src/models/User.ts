@@ -1,7 +1,9 @@
 import mongoose, { Schema } from 'mongoose';
 import type { IUser } from '../types/models.js';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Exported so the auth controller validates request bodies against the same
+// pattern the schema enforces.
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const userSchema = new Schema<IUser>(
   {

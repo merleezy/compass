@@ -64,6 +64,44 @@ describe('Auth API', () => {
     });
   });
 
+  describe('email normalisation', () => {
+    const MIXED = 'Isaac@Example.COM';
+    const CANONICAL = 'isaac@example.com';
+
+    it('stores a registered address in canonical form', async () => {
+      const res = await newAgent().post('/api/auth/register').send({ ...VALID_USER, email: MIXED });
+
+      expect(res.statusCode).toBe(201);
+      expect(res.body.email).toBe(CANONICAL);
+    });
+
+    // The regression this guards: normalising at only one of the two ends
+    // silently locks the account out, and the login response is deliberately
+    // generic, so it looks like a wrong password rather than a bug.
+    it.each([
+      ['the same casing used at registration', MIXED],
+      ['all lowercase', CANONICAL],
+      ['surrounding whitespace', `  ${MIXED}  `],
+    ])('logs in when the address is given with %s', async (_label, email) => {
+      await newAgent().post('/api/auth/register').send({ ...VALID_USER, email: MIXED });
+
+      const res = await newAgent()
+        .post('/api/auth/login')
+        .send({ email, password: VALID_USER.password });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.email).toBe(CANONICAL);
+    });
+
+    it('treats addresses differing only in case as the same account', async () => {
+      await newAgent().post('/api/auth/register').send({ ...VALID_USER, email: CANONICAL });
+
+      const res = await newAgent().post('/api/auth/register').send({ ...VALID_USER, email: MIXED });
+
+      expect(res.statusCode).toBe(409);
+    });
+  });
+
   describe('POST /api/auth/login', () => {
     it('logs in with correct credentials and sets the session cookie', async () => {
       await registeredAgent();

@@ -108,13 +108,16 @@ const login = async (req: Request, res: Response) => {
       return;
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-
+    // No explicit lowercasing here: the schema declares `lowercase: true` and
+    // `trim: true` on email, and Mongoose applies those setters to query
+    // filters as well as to saved documents. Normalising again in the
+    // controller would only duplicate it. See the email normalisation tests.
     // passwordHash is hidden by default; opt in only here.
-    const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
+    const user = await User.findOne({ email }).select('+passwordHash');
+
     // Identical response for unknown email and wrong password so the
     // endpoint can't be used to discover which emails have accounts.
-    if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
+    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
       res.status(401).json({ error: 'Invalid email or password' });
       return;
     }
@@ -216,7 +219,7 @@ const updatePassword = async (req: Request, res: Response) => {
       return;
     }
 
-    if (!user.passwordHash || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
       // 403, deliberately not 401: the session is perfectly valid, it's the
       // re-authentication that failed. A future global 401 interceptor that
       // signs the user out would otherwise boot them for a typo.

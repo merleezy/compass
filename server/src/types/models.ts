@@ -10,9 +10,11 @@ import { Types } from 'mongoose';
 export interface IUser {
   email: string;
   displayName: string;
-  // Present on documents fetched with `.select('+passwordHash')`; the schema
-  // hides it by default.
-  passwordHash?: string;
+  // Required on every document - the schema enforces it. It is merely hidden
+  // from query results by default, so callers that need it opt in with
+  // `.select('+passwordHash')`; making the field optional here would let a
+  // `User.create()` that forgets it pass the typechecker.
+  passwordHash: string;
   createdAt: Date;
   updatedAt: Date;
 }

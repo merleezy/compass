@@ -1,7 +1,7 @@
 # User Auth & Profiles - Implementation Plan
 
 Working plan for the `feat/user-auth-profiles` branch.
-Phases 1-3 are complete and committed; Phases 4-6 remain.
+Phases 1-4 are complete and committed; Phases 5-6 remain.
 
 ## Decisions Locked In
 
@@ -27,13 +27,11 @@ Phases 1-3 are complete and committed; Phases 4-6 remain.
 - Login failures return an identical generic message for wrong password and unknown email (enumeration safety).
 - `server/src/app.ts`: helmet, trust proxy 1, CORS with `credentials: true` pinned to `CLIENT_ORIGIN`, Mongo session store via connect-mongo.
 - Rate limiter scoped to `/api/auth` only: 20 requests per 15 minutes.
-- Cookie posture: `SameSite=None; Secure` in dev/prod, relaxed under `NODE_ENV=test` because express-session withholds secure cookies from plain HTTP (supertest).
+- Cookie posture: `SameSite=None; Secure` in production only; dev and test use `SameSite=Lax`, insecure. express-session refuses to emit a secure cookie over plain HTTP at all, so the old dev posture meant no session cookie was ever sent (the "logged in but everything 401s" bug).
 - New files: `src/config.ts`, `src/types/express-session.d.ts`, `src/services/mailer.ts` (console-log seam), `src/middleware/requireAuth.ts`.
 - Tests: `tests/auth.test.ts`, 11 tests using supertest agents.
 
-## Remaining Work
-
-### Phase 3 - Scope All Data to Users (complete, uncommitted at time of writing)
+### Phase 3 - Scope All Data to Users (commit f708ddd)
 
 1. Added `user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true }` to the Habit, Task, and HabitLog schemas, plus updated `types/models.ts`.
 2. Applied `requireAuth` to the habits and tasks routers via `router.use(requireAuth)`.
@@ -42,13 +40,26 @@ Phases 1-3 are complete and committed; Phases 4-6 remain.
 4. Tests: `tests/helpers.ts` exports `authAgent()` which registers through the real API and returns `{ agent, userId }`. Habit/task tests rewritten to seed owned documents; each suite gained a 401 gate test and cross-user isolation tests.
 5. Gate passed: full server test suite green (61 tests).
 
-### Phase 4 - Client Auth Plumbing
+### Phase 4 - Client Auth Plumbing (complete)
 
-1. Shared axios instance with `withCredentials: true`; replace ad-hoc fetch URLs in pages.
-2. `AuthContext` holding `{ user, loading }`; restore session on mount via `GET /api/auth/me`.
-3. `ProtectedRoute` wrapper; unauthenticated users redirect to the landing page.
-4. Login and Register pages under `src/pages/`, following Smart Parent / Dumb Child.
-5. Logout button in TopBar; retires the hardcoded "I" avatar stub listed in CONTEXT.md.
+1. Shared axios instance in `client/src/api/client.ts` (`withCredentials: true`, baseURL from `VITE_API_URL`) plus a `getApiError` helper; HabitsPage and TasksPage migrated off ad-hoc `fetch`.
+2. `AuthContext` in `src/context/AuthContext.tsx` holds `{ user, loading, login, register, logout }`; restores the session on mount via `GET /api/auth/me`.
+3. `ProtectedRoute` (src/components/routing) shows a loading spinner while restoring, then redirects signed-out visitors to `/login`. Phase 5 will retarget this to the landing page at `/`.
+4. Login and Register pages under `src/pages/` with dumb form components under `components/features/auth/`, styled from `@theme` tokens.
+5. TopBar now renders the user's real initial and a logout button; AppShell reads the context and passes both down. The hardcoded "I" avatar stub is retired.
+   The avatar is a `<Link to="/settings">` - the entry point for account settings once Phase 5+ gives that page content. It is still a monogram, not an uploaded image.
+
+#### Phase 4 follow-up fixes
+
+Found while exercising the flows end to end. Details and the underlying lessons are in [lessons-learned.md](./lessons-learned.md).
+
+1. Auth forms showed axios's "Request failed with status code 409" instead of the server's message. Both now use `getApiError`; the server side was already correct and covered by tests.
+2. Create flows had no progress feedback and refetched the whole list afterwards, causing a spinner flash. Forms gained an `isSubmitting` state; pages patch list state from the mutation response. Create errors propagate to the form and render inline rather than closing the modal.
+3. The habits three-dot menu was clipped by `HabitList`'s `overflow-x-auto` wrapper. Extracted `components/ui/ActionMenu.tsx`, portaled to `<body>`; both `HabitItem` and `TaskItem` now share it.
+4. Replaced all five `alert()` calls with a toast system (`context/ToastContext.tsx` + `components/ui/Toast.tsx`).
+5. Restored `cursor: pointer` on buttons app-wide via an `@layer base` rule - Tailwind v4's preflight had reset it.
+
+## Remaining Work
 
 ### Phase 5 - Landing Page
 

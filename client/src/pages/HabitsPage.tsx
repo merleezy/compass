@@ -1,11 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
+import api, { getApiError } from '../api/client';
 import ProgressCard from '../components/ui/ProgressCard';
 import HabitList from '../components/features/habits/HabitList';
 import HabitForm from '../components/features/habits/HabitForm';
 import Modal from '../components/ui/Modal';
+import { useToast } from '../context/ToastContext';
 import type { Habit } from '../types';
 
 export default function HabitsPage() {
+  const { showToast } = useToast();
   const [habits, setHabits] = useState<Habit[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -18,12 +21,9 @@ export default function HabitsPage() {
   const fetchHabits = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(
-        `${import.meta.env.VITE_API_URL}/habits/today?tz=${encodeURIComponent(tz)}`,
-      );
-      // res.json() returns Promise<any> — the annotation is our contract
-      // that this endpoint serves Habit objects
-      const data: Habit[] = await res.json();
+      // The typed annotation is our contract that this endpoint serves
+      // Habit objects (with the computed per-day fields)
+      const { data } = await api.get<Habit[]>('/habits/today', { params: { tz } });
       setHabits(data);
     } catch (err) {
       console.error('Failed to fetch habits', err);
@@ -44,27 +44,14 @@ export default function HabitsPage() {
 
     try {
       const res = isCurrentlyCompleted
-        ? await fetch(
-            `${import.meta.env.VITE_API_URL}/habits/${habitId}/log?tz=${encodeURIComponent(tz)}`,
-            { method: 'DELETE' },
-          )
-        : await fetch(
-            `${import.meta.env.VITE_API_URL}/habits/${habitId}/log?tz=${encodeURIComponent(tz)}`,
-            { method: 'POST' },
-          );
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || 'Failed to toggle habit!');
-      }
-
-      const data = await res.json();
+        ? await api.delete(`/habits/${habitId}/log`, { params: { tz } })
+        : await api.post(`/habits/${habitId}/log`, null, { params: { tz } });
 
       // Both log and unlog now return currentStreak — patch it into state
       // so the badge updates live without a full refetch
-      if (typeof data.currentStreak === 'number') {
+      if (typeof res.data.currentStreak === 'number') {
         setHabits((prev) =>
-          prev.map((h) => (h._id === habitId ? { ...h, currentStreak: data.currentStreak } : h)),
+          prev.map((h) => (h._id === habitId ? { ...h, currentStreak: res.data.currentStreak } : h)),
         );
       }
     } catch (err) {
@@ -77,56 +64,43 @@ export default function HabitsPage() {
     }
   };
 
+  // No try/catch here on purpose: a create error belongs to the form, which
+  // keeps the modal open and shows it inline next to the fields. A toast would
+  // be wrong here - it appears away from the input the user has to correct.
   const handleCreate = async (name: string, description: string) => {
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/habits`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, description }),
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || 'Failed to create habit!');
-      }
-      // Re-fetch to show the new habit
-      fetchHabits();
-    } catch (err) {
-      console.error('Failed to create new habit', err);
-    }
+    const { data } = await api.post<Habit>('/habits', { name, description });
+    // The response already describes the new habit, so append it instead of
+    // refetching. Refetching would swap the whole list for the page-level
+    // spinner - the "it disappears, then reappears a second later" flash.
+    // A habit that was just created can't have been logged yet, so the two
+    // per-day fields GET /habits/today computes are known to be empty.
+    setHabits((prev) => [...prev, { ...data, completedToday: false, currentStreak: 0 }]);
   };
 
   const handleDelete = async (habitId: string) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/habits/${habitId}`, {
-        method: 'DELETE',
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || 'Failed to delete habit!');
-      }
+      await api.delete(`/habits/${habitId}`);
       setHabits((prev) => prev.filter((h) => h._id !== habitId));
     } catch (err) {
       console.error('Failed to delete habit', err);
+      showToast(getApiError(err));
     }
   };
 
   const handleEdit = async (habitId: string, name: string, description: string) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/habits/${habitId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, description }),
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || 'Failed to edit habit!');
-      }
-      fetchHabits();
+      const { data } = await api.put<Habit>(`/habits/${habitId}`, { name, description });
+      // Patch just the edited fields. The PUT response is the raw document,
+      // so it has no completedToday - merging the whole thing in would wipe
+      // the checkbox state that only /habits/today knows about.
+      setHabits((prev) =>
+        prev.map((h) =>
+          h._id === habitId ? { ...h, name: data.name, description: data.description } : h,
+        ),
+      );
     } catch (err) {
       console.error('Failed to edit habit', err);
+      showToast(getApiError(err));
     }
   };
 

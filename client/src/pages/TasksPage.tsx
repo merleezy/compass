@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import api, { getApiError } from '../api/client';
 import TaskList from '../components/features/tasks/TaskList';
 import TaskForm from '../components/features/tasks/TaskForm';
 import Modal from '../components/ui/Modal';
+import { useToast } from '../context/ToastContext';
 import type { Task, TaskFilters, DueStatus } from '../types';
 
 // Mirrors the urgency logic in TaskList/DueDateBadge (en-CA gives YYYY-MM-DD)
@@ -14,6 +16,7 @@ function getDueStatus(dueDate: string | null): DueStatus {
 }
 
 export default function TasksPage() {
+  const { showToast } = useToast();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -29,8 +32,7 @@ export default function TasksPage() {
   const fetchTasks = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/tasks`);
-      const data: Task[] = await res.json();
+      const { data } = await api.get<Task[]>('/tasks');
       setTasks(data);
     } catch (err) {
       console.error('Failed to fetch tasks', err);
@@ -43,27 +45,20 @@ export default function TasksPage() {
     fetchTasks();
   }, [fetchTasks]);
 
-  const handleCreate = async (title: string, description: string, dueDate: string | null, tags: string[] = []) => {
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/tasks`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, description, dueDate, tags }),
-      });
-
-      // Check if the request was successful
-      if (!res.ok) {
-        // Parse the error response sent from backend controller
-        const errorData = await res.json();
-        throw new Error(errorData.error || 'Failed to create task!');
-      }
-
-      // If successful, fetch the updated list of tasks
-      fetchTasks();
-    } catch (err) {
-      console.error('Failed to create task', err);
-      alert(err instanceof Error ? err.message : String(err));
-    }
+  // Deliberately un-caught: a create error propagates to TaskForm, which keeps
+  // the modal open and renders it inline next to the fields. Toasts are for
+  // failures with no form to return to (toggle, delete, inline edit).
+  const handleCreate = async (
+    title: string,
+    description: string,
+    dueDate: string | null,
+    tags: string[] = [],
+  ) => {
+    const { data } = await api.post<Task>('/tasks', { title, description, dueDate, tags });
+    // Insert the returned task straight into state. Refetching instead would
+    // flip isLoading back on and replace the whole list with the page spinner,
+    // which is the flash that made creation feel broken.
+    setTasks((prev) => [...prev, data]);
   };
 
   const handleToggle = async (_id: string, isCurrentlyCompleted: boolean) => {
@@ -97,27 +92,15 @@ export default function TasksPage() {
     // 2. Perform API Call in background
     try {
       const endpoint = isCurrentlyCompleted ? 'uncomplete' : 'complete';
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/tasks/${_id}/${endpoint}`, {
-        method: 'PATCH',
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(
-          errorData.error || `Failed to ${isCurrentlyCompleted ? 'uncomplete' : 'complete'} task!`,
-        );
-      }
+      const { data } = await api.patch<Task>(`/tasks/${_id}/${endpoint}`);
 
       // Sync state with the final returned data from database
-      const data: Task = await res.json();
       setTasks((prev) =>
         prev.map((t) => (t._id === _id ? { ...t, completed: data.completed } : t)),
       );
     } catch (err) {
       console.error('Failed to toggle task:', err);
-      // In TS a caught error is `unknown` — prove it's an Error before
-      // reading .message
-      alert(err instanceof Error ? err.message : String(err));
+      showToast(getApiError(err));
 
       // 3. Rollback on Failure
       if (!isCurrentlyCompleted) {
@@ -139,41 +122,30 @@ export default function TasksPage() {
 
   const handleDelete = async (_id: string) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/tasks/${_id}`, {
-        method: 'DELETE',
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || 'Failed to delete task!');
-      }
-
+      await api.delete(`/tasks/${_id}`);
       setTasks((prev) => prev.filter((t) => t._id !== _id));
     } catch (err) {
       console.error('Failed to delete task', err);
-      alert(err instanceof Error ? err.message : String(err));
+      showToast(getApiError(err));
     }
   };
 
   const handleEdit = async (_id: string, title: string, description: string, dueDate: string | null, tags: string[] = []) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/tasks/${_id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        // tags must be sent explicitly — omitting the key would silently
-        // preserve old tags server-side, making tag removal impossible
-        body: JSON.stringify({ title, description, dueDate, tags }),
+      // tags must be sent explicitly — omitting the key would silently
+      // preserve old tags server-side, making tag removal impossible
+      const { data } = await api.patch<Task>(`/tasks/${_id}`, {
+        title,
+        description,
+        dueDate,
+        tags,
       });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || 'Failed to edit task!');
-      }
-
-      fetchTasks();
+      // Same reason as create: patch the one row from the response instead of
+      // refetching the list and flashing the page spinner.
+      setTasks((prev) => prev.map((t) => (t._id === _id ? data : t)));
     } catch (err) {
       console.error('Failed to edit task', err);
-      alert(err instanceof Error ? err.message : String(err));
+      showToast(getApiError(err));
     }
   };
 

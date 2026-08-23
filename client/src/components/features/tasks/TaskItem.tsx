@@ -1,5 +1,6 @@
-import { EllipsisVertical, Pencil, Trash2, Check, X } from 'lucide-react'
+import { Pencil, Trash2, Check, X } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
+import ActionMenu from '../../ui/ActionMenu'
 import DueDateBadge from './DueDateBadge'
 import TagBadge from './TagBadge'
 import TagInput from './TagInput'
@@ -31,24 +32,13 @@ interface TaskItemProps {
 export default function TaskItem({ task, urgency, onToggle, onDelete, onEdit, existingTags = [] }: TaskItemProps) {
   const { _id, title, description, dueDate, completed, tags } = task
 
-  const [menuOpen, setMenuOpen]       = useState(false)
   const [isEditing, setIsEditing]     = useState(false)
   const [editedTitle, setEditedTitle] = useState(title)
   const [editedDesc, setEditedDesc]   = useState(description ?? '')
   const [editedDate, setEditedDate]   = useState(dueDate ?? '')
   const [editedTags, setEditedTags]   = useState(tags ?? [])
 
-  const menuRef  = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [menuOpen])
 
   useEffect(() => {
     if (isEditing && titleRef.current) titleRef.current.focus()
@@ -59,7 +49,6 @@ export default function TaskItem({ task, urgency, onToggle, onDelete, onEdit, ex
     setEditedDesc(description ?? '')
     setEditedDate(dueDate ?? '')
     setEditedTags(tags ?? [])
-    setMenuOpen(false)
     setIsEditing(true)
   }
 
@@ -181,40 +170,14 @@ export default function TaskItem({ task, urgency, onToggle, onDelete, onEdit, ex
       </div>
 
       {/* Three-dot menu */}
-      <div className="shrink-0 relative" ref={menuRef}>
-        <button
-          onClick={() => setMenuOpen(o => !o)}
-          className="text-text-muted hover:text-text cursor-pointer transition-colors
-                     opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100"
-          aria-label="Task options"
-        >
-          <EllipsisVertical size={18} />
-        </button>
-
-        {menuOpen && (
-          <div className="absolute right-0 z-50 w-36 rounded-xl
-                          top-full mt-1
-                          group-last:top-auto group-last:bottom-full group-last:mt-0 group-last:mb-1
-                          bg-surface border border-border shadow-lg
-                          overflow-hidden animate-fade-in">
-            <button
-              onClick={startEdit}
-              className="flex items-center gap-2.5 w-full px-4 py-2.5
-                         text-sm font-body text-text-muted hover:text-text
-                         hover:bg-surface-subtle transition-colors"
-            >
-              <Pencil size={14} className="shrink-0" /> Edit
-            </button>
-            <button
-              onClick={() => { setMenuOpen(false); onDelete(_id) }}
-              className="flex items-center gap-2.5 w-full px-4 py-2.5
-                         text-sm font-body text-red-400 hover:text-red-300
-                         hover:bg-red-500/10 transition-colors"
-            >
-              <Trash2 size={14} className="shrink-0" /> Delete
-            </button>
-          </div>
-        )}
+      <div className="shrink-0">
+        <ActionMenu
+          label="Task options"
+          items={[
+            { label: 'Edit', icon: Pencil, onClick: startEdit },
+            { label: 'Delete', icon: Trash2, onClick: () => onDelete(_id), variant: 'danger' },
+          ]}
+        />
       </div>
 
     </div>

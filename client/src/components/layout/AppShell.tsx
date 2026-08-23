@@ -1,13 +1,22 @@
 import { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
+import { useAuth } from '../../context/AuthContext';
 
 export default function AppShell() {
   // Desktop: collapsed = icon-only rail; Mobile: collapsed = fully hidden
   const [collapsed, setCollapsed] = useState(false);
   // Mobile-only drawer open state (separate from desktop collapse)
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
 
   // Close mobile drawer whenever the viewport grows past the lg breakpoint
   useEffect(() => {
@@ -36,7 +45,13 @@ export default function AppShell() {
         setMobileOpen={setMobileOpen}
       />
 
-      <TopBar collapsed={collapsed} onMenuClick={() => setMobileOpen((o) => !o)} />
+      <TopBar
+        collapsed={collapsed}
+        onMenuClick={() => setMobileOpen((o) => !o)}
+        userInitial={(user?.displayName ?? '?').charAt(0).toUpperCase()}
+        userName={user?.displayName ?? 'your account'}
+        onLogout={handleLogout}
+      />
 
       {/* Main content shifts with the sidebar on desktop */}
       <main

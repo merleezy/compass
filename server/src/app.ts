@@ -37,9 +37,14 @@ app.use(
   }),
 );
 
-// Server-side sessions stored in Mongo. SameSite=None + Secure is what
-// allows the cross-origin Vercel frontend to hold the cookie; browsers
-// treat localhost as trustworthy so this also works against http locally.
+// Server-side sessions stored in Mongo. In production the frontend is
+// cross-origin (Vercel), so the cookie must be SameSite=None + Secure.
+// In dev/test both apps live on localhost, which browsers already treat as
+// same-site and trustworthy: Lax + insecure keeps cookies working over
+// plain HTTP. Critically, express-session refuses to emit a secure cookie
+// over an unencrypted connection at all, so `secure: true` in dev would
+// mean no session cookie is ever sent - the bug behind "logged in but all
+// requests are 401".
 // The store owns its connection via mongoUrl because app.ts loads before
 // connectDB() resolves. Under vitest (NODE_ENV=test) we keep express-
 // session's default MemoryStore: sessions only need to live for one test
@@ -58,12 +63,11 @@ app.use(
     }),
     cookie: {
       httpOnly: true,
-      // Cross-origin frontend requires SameSite=None + Secure. Relaxed under
-      // vitest only: supertest speaks plain HTTP, and express-session
-      // withholds secure cookies from unencrypted connections.
-      ...(process.env.NODE_ENV === 'test'
-        ? { sameSite: 'lax', secure: false }
-        : { sameSite: 'none', secure: true }),
+      // Cross-origin frontend requires SameSite=None + Secure; see above for
+      // why dev/test relaxes to Lax + insecure.
+      ...(process.env.NODE_ENV === 'production'
+        ? { sameSite: 'none', secure: true }
+        : { sameSite: 'lax', secure: false }),
       maxAge: SESSION_MAX_AGE_MS,
     },
   }),

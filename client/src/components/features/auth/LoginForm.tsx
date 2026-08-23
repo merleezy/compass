@@ -61,6 +61,7 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
           required
           disabled={isSubmitting}
           className={inputClass}
+        />
       </div>
 
       <div>
@@ -78,6 +79,7 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
           placeholder="Your password"
           autoComplete="current-password"
           required
+          disabled={isSubmitting}
           className={inputClass}
         />
       </div>

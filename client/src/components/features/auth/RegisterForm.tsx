@@ -73,6 +73,7 @@ export default function RegisterForm({ onSubmit }: RegisterFormProps) {
           maxLength={50}
           disabled={isSubmitting}
           className={inputClass}
+        />
       </div>
 
       <div>
@@ -90,6 +91,7 @@ export default function RegisterForm({ onSubmit }: RegisterFormProps) {
           placeholder="you@example.com"
           autoComplete="email"
           required
+          disabled={isSubmitting}
           className={inputClass}
         />
       </div>
@@ -113,6 +115,7 @@ export default function RegisterForm({ onSubmit }: RegisterFormProps) {
           autoComplete="new-password"
           required
           minLength={MIN_PASSWORD_LENGTH}
+          disabled={isSubmitting}
           className={inputClass}
         />
       </div>

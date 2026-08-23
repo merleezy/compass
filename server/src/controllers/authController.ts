@@ -108,9 +108,10 @@ const login = async (req: Request, res: Response) => {
       return;
     }
 
-    // passwordHash is hidden by default; opt in only here.
-    const user = await User.findOne({ email }).select('+passwordHash');
+    const normalizedEmail = email.trim().toLowerCase();
 
+    // passwordHash is hidden by default; opt in only here.
+    const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
     // Identical response for unknown email and wrong password so the
     // endpoint can't be used to discover which emails have accounts.
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {

@@ -93,7 +93,6 @@ export default function ActionMenu({ items, label }: ActionMenuProps) {
         ref={buttonRef}
         onClick={() => setOpen((o) => !o)}
         aria-label={label}
-        aria-haspopup="menu"
         aria-expanded={open}
         className="text-text-muted hover:text-text transition-colors
                    opacity-100 md:opacity-0 md:group-hover:opacity-100
@@ -106,7 +105,6 @@ export default function ActionMenu({ items, label }: ActionMenuProps) {
         createPortal(
           <div
             ref={menuRef}
-            role="menu"
             style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
             className="fixed z-50 rounded-xl bg-surface border border-border
                        shadow-lg overflow-hidden animate-fade-in"
@@ -114,7 +112,6 @@ export default function ActionMenu({ items, label }: ActionMenuProps) {
             {items.map(({ label: itemLabel, icon: Icon, onClick, variant = 'default' }) => (
               <button
                 key={itemLabel}
-                role="menuitem"
                 onClick={() => {
                   setOpen(false);
                   onClick();

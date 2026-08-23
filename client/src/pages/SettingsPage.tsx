@@ -43,9 +43,13 @@ export default function SettingsPage() {
         <p className="text-text-muted font-body italic">Your account, your way.</p>
       </div>
 
-      {/* Settings read as a single column of cards rather than filling the
-          shell's full width - long form rows are hard to scan. */}
-      <div className="max-w-2xl space-y-6">
+      {/* Fills the same content width as the habits and tasks pages. A single
+          column would leave most of that width empty, and one stretched across
+          it would put form labels miles from their inputs - so the two account
+          cards sit side by side once there's room, and Session spans beneath.
+          items-start stops the shorter card from stretching to match its
+          neighbour's height. */}
+      <div className="grid gap-6 lg:grid-cols-2 items-start">
         <ProfileForm
           // Remounts the form when the stored name changes, so its local draft
           // can't go stale against context.
@@ -57,7 +61,7 @@ export default function SettingsPage() {
 
         <PasswordForm onSubmit={handleChangePassword} />
 
-        <FormCard icon={LogOut} title="Session">
+        <FormCard icon={LogOut} title="Session" className="lg:col-span-2">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <p className="text-sm font-body text-text-muted">
               Sign out of Compass on this device.

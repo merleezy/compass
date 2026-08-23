@@ -8,11 +8,20 @@ interface FormCardProps {
   title: string;
   footer?: string;
   children: ReactNode;
+  // Escape hatch for the caller's layout concerns only (grid placement,
+  // margins) - never for restyling the card's own surface.
+  className?: string;
 }
 
-export default function FormCard({ icon: Icon, title, footer, children }: FormCardProps) {
+export default function FormCard({
+  icon: Icon,
+  title,
+  footer,
+  children,
+  className = '',
+}: FormCardProps) {
   return (
-    <section className="bg-surface rounded-xl p-8 shadow-sm">
+    <section className={`bg-surface rounded-xl p-8 shadow-sm ${className}`}>
       <div className="flex items-center gap-2 mb-6">
         {Icon ? <Icon size={20} className="text-primary" /> : null}
         <h3 className="text-lg font-headline font-bold text-text">

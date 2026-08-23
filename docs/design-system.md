@@ -136,8 +136,14 @@ Merge selectively when the endpoint's shape is narrower than the list's: `PUT /h
 ### Settings Page Layout
 
 `SettingsPage` is a smart parent: it reads `useAuth()` and `useToast()`, and renders dumb `ProfileForm` / `PasswordForm` children from `components/features/settings/`.
-Cards are capped at `max-w-2xl` rather than filling the shell - full-width form rows are hard to scan.
 Each section is a `FormCard` with a Lucide icon, so the page reuses the same card language as the create modals.
+
+Layout is a `grid gap-6 lg:grid-cols-2 items-start` filling the same content width as the habits and tasks pages.
+Profile and Password sit side by side once there is room and Session spans beneath them with `lg:col-span-2`.
+The first attempt capped the column at `max-w-2xl`, which left most of the shell empty on the right; one column stretched across the full width instead puts labels miles from their inputs, so two columns is the compromise.
+`items-start` keeps the shorter card from stretching to match its neighbour.
+
+`FormCard` accepts an optional `className`, but only for a caller's own layout concerns (grid placement, margins) - never for restyling the card surface itself.
 
 Feedback splits the two ways established elsewhere: validation and server errors render inline inside the form that owns them, and only *success* raises a toast, because the page barely changes visually on save.
 `ProfileForm` is keyed on `user.displayName` so a rename remounts it and its local draft can't go stale against context.

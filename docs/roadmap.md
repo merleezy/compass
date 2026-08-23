@@ -18,6 +18,7 @@ This document tracks the current state of Compass features and outlines our plan
 - [x] Sub-dependency security audit checked (0 vulnerabilities)
 - [x] TypeScript migration complete (server + client, native ESM) — see [typescript-migration.md](./typescript-migration.md)
 - [x] GitHub Actions CI (typecheck, lint, test, build on every PR)
+- [x] Session-based user auth (register/login/logout, all data scoped per user) — see [user-auth-plan.md](./user-auth-plan.md)
 
 ---
 
@@ -60,6 +61,18 @@ This document tracks the current state of Compass features and outlines our plan
 - [x] Add custom tags (e.g., "Work", "Personal") to tasks.
 - [x] Filter lists by active tags.
 - [ ] Add task time estimates.
+
+#### Auth Follow-ons (deferred from the auth branch)
+
+Both were planned phases on `feat/user-auth-profiles` and dropped 2026-08-22 as more work than they were worth at current scale. Rationale in [user-auth-plan.md](./user-auth-plan.md).
+
+- [ ] **Email flows: verification + password reset.** Hashed single-use tokens, Mongo TTL index for expiry, enumeration-safe responses, all sessions killed on reset. `server/src/services/mailer.ts` is already a console-log seam for this. Until it lands there is no self-service password recovery.
+- [ ] **Public landing page at `/`.** Hero and Get started / Sign in CTAs for signed-out visitors; today `/` just redirects to the dashboard and on to `/login`. Only worth it once Compass is shown to people who aren't already users.
+
+#### Account Settings
+
+- [ ] Per-user timezone (habits currently resolve it from the browser on every request).
+- [ ] Uploaded avatar images (the top bar shows a display-name monogram).
 
 #### Weekly Calendar Planner
 

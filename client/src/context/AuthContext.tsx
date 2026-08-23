@@ -9,6 +9,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateProfile: (displayName: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -51,8 +53,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  // Writing the response back into context is what makes the change show up
+  // everywhere at once - the TopBar monogram re-renders from the same state,
+  // so a rename is reflected without a refetch or a reload.
+  const updateProfile = async (displayName: string) => {
+    const res = await api.patch<AuthUser>('/auth/me', { displayName });
+    setUser(res.data);
+  };
+
+  // No local state to update: the server rotates the session cookie and the
+  // user's identity is unchanged, so there is nothing for context to hold.
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    await api.patch('/auth/password', { currentPassword, newPassword });
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, logout, updateProfile, changePassword }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -3,7 +3,6 @@ import cors from 'cors';
 import helmet from 'helmet';
 import session from 'express-session';
 import MongoDBStore from 'connect-mongo';
-import rateLimit from 'express-rate-limit';
 import habitRoutes from './routes/habits.js';
 import taskRoutes from './routes/tasks.js';
 import authRoutes from './routes/auth.js';
@@ -73,18 +72,10 @@ app.use(
   }),
 );
 
-// Brute-force protection scoped to auth endpoints. Skipped under test so
-// the suite can exercise register/login freely without tripping the limit.
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  skip: () => process.env.NODE_ENV === 'test',
-});
-
 // Routes
-app.use('/api/auth', authLimiter, authRoutes);
+// The auth rate limiter is applied per-route inside the router, not here -
+// see middleware/authLimiter.ts for why GET /me must not be counted.
+app.use('/api/auth', authRoutes);
 app.use('/api/habits', habitRoutes);
 app.use('/api/tasks', taskRoutes);
 

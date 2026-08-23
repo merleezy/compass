@@ -46,6 +46,14 @@ Every route with an `:id` param runs a shared `validateObjectId` middleware that
 
 Instead of resetting daily habits at midnight UTC (which causes them to reset at 7:00 PM Central time for US developers), the browser extracts the local IANA timezone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) and passes it to the API. The server formats dates using the `en-CA` locale within that timezone to get the correct local `YYYY-MM-DD` date.
 
+### Auth Rate Limiting Scoped to Password-Bearing Routes
+
+`authLimiter` (20 requests / 15 min) is applied per-route inside `routes/auth.ts`, not to the `/api/auth` router as a whole.
+The router also serves `GET /me`, which the client calls on every page load to restore the session.
+Counting those against the limit meant roughly 20 page refreshes returned 429 to the session-restore call, which `AuthContext` reads as "not signed in" - locking a legitimate user out of their own account.
+Only routes where an attacker could be guessing a credential (`register`, `login`, `password`) are limited.
+Note the limiter is skipped under `NODE_ENV=test`, so this behavior is not covered by the suite and must be checked against a running server.
+
 ### Vite proxy for `/api` requests
 
 All frontend calls are sent to `/api/*` and proxied to `http://localhost:5000` via `vite.config.ts`. This eliminates the need to hardcode API URLs in our client code and mirrors how a production reverse proxy (like Nginx) works.
@@ -53,6 +61,25 @@ All frontend calls are sent to `/api/*` and proxied to `http://localhost:5000` v
 ---
 
 ## API Router Reference
+
+### Auth Endpoints
+
+Session-based (cookie), not tokens. `requireAuth` gates everything below plus the entire habits and tasks routers, and every habit/task/log query is filtered by the session's user.
+
+| Method    | Route                 | Purpose                                                    |
+| :-------- | :-------------------- | :--------------------------------------------------------- |
+| **POST**  | `/api/auth/register`  | Create an account; auto-logs-in (409 on duplicate email)    |
+| **POST**  | `/api/auth/login`     | Start a session (401, generic message, on bad credentials)  |
+| **POST**  | `/api/auth/logout`    | Destroy the session and clear the cookie                    |
+| **GET**   | `/api/auth/me`        | The signed-in user; 401 when there is no session            |
+| **PATCH** | `/api/auth/me`        | Edit own profile - display name only                        |
+| **PATCH** | `/api/auth/password`  | Change own password, re-proving the current one             |
+
+Notes:
+
+- Only `{ id, email, displayName }` ever leaves the API (`sanitizeUser`); `passwordHash` is `select: false` on the schema as a second line of defence.
+- Email is deliberately not editable through `PATCH /me` - changing it is a credential change needing a verification round trip, deferred to V2 with the rest of the email flows.
+- `PATCH /password` returns **403**, not 401, for a wrong current password: the session is valid, the re-authentication is what failed, so a future global 401-means-sign-out interceptor won't boot the user for a typo. It rotates the current session id on success; revoking the user's *other* sessions is a V2 item.
 
 ### Habits Endpoints
 

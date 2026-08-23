@@ -44,7 +44,7 @@ Phases 1-4 are complete and committed; Phases 5-6 remain.
 
 1. Shared axios instance in `client/src/api/client.ts` (`withCredentials: true`, baseURL from `VITE_API_URL`) plus a `getApiError` helper; HabitsPage and TasksPage migrated off ad-hoc `fetch`.
 2. `AuthContext` in `src/context/AuthContext.tsx` holds `{ user, loading, login, register, logout }`; restores the session on mount via `GET /api/auth/me`.
-3. `ProtectedRoute` (src/components/routing) shows a loading spinner while restoring, then redirects signed-out visitors to `/login`. Phase 5 will retarget this to the landing page at `/`.
+3. `ProtectedRoute` (src/components/routing) shows a loading spinner while restoring, then redirects signed-out visitors to `/login`. `/login` stays the signed-out destination now that the landing page is deferred (see below).
 4. Login and Register pages under `src/pages/` with dumb form components under `components/features/auth/`, styled from `@theme` tokens.
 5. TopBar now renders the user's real initial and a logout button; AppShell reads the context and passes both down. The hardcoded "I" avatar stub is retired.
    The avatar is a `<Link to="/settings">` - the entry point for account settings once Phase 5+ gives that page content. It is still a monogram, not an uploaded image.
@@ -59,17 +59,28 @@ Found while exercising the flows end to end. Details and the underlying lessons 
 4. Replaced all five `alert()` calls with a toast system (`context/ToastContext.tsx` + `components/ui/Toast.tsx`).
 5. Restored `cursor: pointer` on buttons app-wide via an `@layer base` rule - Tailwind v4's preflight had reset it.
 
-## Remaining Work
+## Deferred to V2
 
-### Phase 5 - Landing Page
+Both remaining phases were dropped after Phase 4 shipped. Decision made 2026-08-22: the branch delivers a working auth system without them, and neither is worth the build cost right now. They are recorded in [roadmap.md](./roadmap.md) under V2.
 
-1. Public route at `/` rendered only when signed out: hero, Get started / Sign in CTAs, built with `@theme` tokens from `client/src/index.css`.
-2. Signed-in visitors hitting `/` redirect to `/dashboard`.
+### Landing Page (was Phase 5)
 
-### Phase 6 - Roadmap Entry (documentation only)
+A public marketing route at `/` with hero and CTAs. Deferred: the register page is a good enough front door for a personal project with no acquisition funnel, and signed-out visitors already land somewhere sensible. `/` redirects to `/dashboard`, which `ProtectedRoute` bounces to `/login` when there is no session.
 
-Add "Email flows: verification + password reset" to `docs/roadmap.md` under V2.
-Record the pattern: hashed single-use tokens, Mongo TTL index for expiry, enumeration-safe responses, sessions killed on password reset.
+Revisit if Compass is ever shown to people who aren't already users.
+
+### Email Flows - Verification + Password Reset (was Phase 6)
+
+Deferred: substantially more work than its value at this stage. It needs a real mail provider, token storage, expiry, and a second set of enumeration-safe endpoints - all to serve a handful of accounts whose owner can reset a password directly in Mongo.
+
+The seam is already in place: `server/src/services/mailer.ts` is a console-log stub, so wiring a provider later doesn't require restructuring. When it is picked up, the locked-in pattern is:
+
+- Hashed single-use tokens (store the hash, never the raw token).
+- Mongo TTL index for expiry.
+- Enumeration-safe responses - identical output whether or not the address exists.
+- Kill all of the user's sessions on a successful password reset.
+
+**Consequence while deferred:** a user who forgets their password has no self-service recovery. Acceptable at current scale; it becomes a blocker the moment Compass has users other than Isaac.
 
 ## Environment Notes
 

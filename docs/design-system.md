@@ -133,6 +133,15 @@ Pages own list state and patch it from the mutation's own response instead of re
 Append on create, patch the single row on edit, filter on delete.
 Merge selectively when the endpoint's shape is narrower than the list's: `PUT /habits/:id` returns the raw document with no `completedToday`, so the edit handler copies only `name` and `description` rather than spreading the whole response over a row that has per-day fields.
 
+### Settings Page Layout
+
+`SettingsPage` is a smart parent: it reads `useAuth()` and `useToast()`, and renders dumb `ProfileForm` / `PasswordForm` children from `components/features/settings/`.
+Cards are capped at `max-w-2xl` rather than filling the shell - full-width form rows are hard to scan.
+Each section is a `FormCard` with a Lucide icon, so the page reuses the same card language as the create modals.
+
+Feedback splits the two ways established elsewhere: validation and server errors render inline inside the form that owns them, and only *success* raises a toast, because the page barely changes visually on save.
+`ProfileForm` is keyed on `user.displayName` so a rename remounts it and its local draft can't go stale against context.
+
 ### Task Completion 2.5s Delay
 
 When a task is checked, it does not instantly disappear from its list. It stays checked and strikethrough in its current section for 2.5 seconds. This provides a clean "undo window" for misclicks before it is moved to the "Completed" group.

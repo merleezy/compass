@@ -58,8 +58,9 @@ Environment specifics worth knowing: Isaac develops in WSL (Ubuntu) using VS Cod
 
 These elements exist in the UI but have no functionality yet — do not treat them as bugs:
 
-- **Reflections, Goals, Settings pages** are empty stubs — navigation works but no content is rendered.
-  The Settings page is now reachable two ways (sidebar nav and the top bar avatar), but still renders nothing.
+- **Reflections and Goals pages** are empty stubs — navigation works but no content is rendered.
 - **Dashboard (HomePage)** shows a placeholder subtitle. No widgets yet.
-- The Top bar avatar stub was retired by the auth work (Phase 4 of `docs/user-auth-plan.md`): it shows the signed-in user's initial and links to `/settings`, alongside a logout button.
-  It is still a monogram, not a real uploaded avatar image.
+- **Settings page** is built but intentionally minimal: display name, read-only email, password change, sign out.
+  Per-user timezone and uploaded avatars are V2 (see `docs/roadmap.md`), not missing features.
+- The Top bar avatar shows the first letter of the signed-in user's display name and links to `/settings`.
+  It is a monogram by design, not a hardcoded placeholder — uploaded avatar images are a V2 item.

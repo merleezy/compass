@@ -115,6 +115,124 @@ describe('Auth API', () => {
     });
   });
 
+  describe('PATCH /api/auth/me', () => {
+    it('returns 401 without a session', async () => {
+      const res = await request(app).patch('/api/auth/me').send({ displayName: 'New Name' });
+
+      expect(res.statusCode).toBe(401);
+    });
+
+    it('updates the display name and reflects it on /me', async () => {
+      const agent = await registeredAgent();
+
+      const res = await agent.patch('/api/auth/me').send({ displayName: '  Renamed  ' });
+      const me = await agent.get('/api/auth/me');
+
+      expect(res.statusCode).toBe(200);
+      // Whitespace is trimmed before it is stored, same as registration.
+      expect(res.body.displayName).toBe('Renamed');
+      expect(me.body.displayName).toBe('Renamed');
+    });
+
+    it('never lets the email be changed through the profile endpoint', async () => {
+      const agent = await registeredAgent();
+
+      const res = await agent
+        .patch('/api/auth/me')
+        .send({ displayName: 'Renamed', email: 'attacker@example.com' });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.email).toBe(VALID_USER.email);
+    });
+
+    it.each([
+      ['empty', ''],
+      ['whitespace only', '   '],
+      ['oversized', 'x'.repeat(51)],
+      ['not a string', 42],
+    ])('rejects a %s display name with 400', async (_label, displayName) => {
+      const agent = await registeredAgent();
+
+      const res = await agent.patch('/api/auth/me').send({ displayName });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body.error).toBeDefined();
+    });
+  });
+
+  describe('PATCH /api/auth/password', () => {
+    const NEW_PASSWORD = 'brand-new-password';
+
+    it('returns 401 without a session', async () => {
+      const res = await request(app)
+        .patch('/api/auth/password')
+        .send({ currentPassword: VALID_USER.password, newPassword: NEW_PASSWORD });
+
+      expect(res.statusCode).toBe(401);
+    });
+
+    it('changes the password so only the new one logs in afterwards', async () => {
+      const agent = await registeredAgent();
+
+      const res = await agent
+        .patch('/api/auth/password')
+        .send({ currentPassword: VALID_USER.password, newPassword: NEW_PASSWORD });
+
+      const withNew = await newAgent()
+        .post('/api/auth/login')
+        .send({ email: VALID_USER.email, password: NEW_PASSWORD });
+      const withOld = await newAgent().post('/api/auth/login').send(VALID_USER);
+
+      expect(res.statusCode).toBe(200);
+      expect(withNew.statusCode).toBe(200);
+      expect(withOld.statusCode).toBe(401);
+    });
+
+    it('keeps the caller signed in after rotating their session', async () => {
+      const agent = await registeredAgent();
+
+      await agent
+        .patch('/api/auth/password')
+        .send({ currentPassword: VALID_USER.password, newPassword: NEW_PASSWORD });
+      const me = await agent.get('/api/auth/me');
+
+      // The session id is regenerated on a credential change, but the agent
+      // follows the new cookie and must remain authenticated.
+      expect(me.statusCode).toBe(200);
+      expect(me.body.email).toBe(VALID_USER.email);
+    });
+
+    it('rejects a wrong current password with 403 and leaves the password alone', async () => {
+      const agent = await registeredAgent();
+
+      const res = await agent
+        .patch('/api/auth/password')
+        .send({ currentPassword: 'not-my-password', newPassword: NEW_PASSWORD });
+      const stillWorks = await newAgent().post('/api/auth/login').send(VALID_USER);
+
+      // 403 not 401: the session is valid, the re-authentication is what failed.
+      expect(res.statusCode).toBe(403);
+      expect(stillWorks.statusCode).toBe(200);
+    });
+
+    it.each([
+      ['too short a new password', { newPassword: 'short' }],
+      ['a new password identical to the current one', { newPassword: VALID_USER.password }],
+      ['a missing current password', { currentPassword: undefined }],
+    ])('rejects %s with 400', async (_label, overrides) => {
+      const agent = await registeredAgent();
+
+      const res = await agent.patch('/api/auth/password').send({
+        currentPassword: VALID_USER.password,
+        newPassword: NEW_PASSWORD,
+        ...overrides,
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body.error).toBeDefined();
+    });
+  });
+
   describe('POST /api/auth/logout', () => {
     it('ends the session so /me stops working afterwards', async () => {
       const agent = await registeredAgent();

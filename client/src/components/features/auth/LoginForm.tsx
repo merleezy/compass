@@ -59,8 +59,8 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
           autoComplete="email"
           autoFocus
           required
+          disabled={isSubmitting}
           className={inputClass}
-        />
       </div>
 
       <div>

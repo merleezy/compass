@@ -12,7 +12,7 @@ export interface IUser {
   displayName: string;
   // Present on documents fetched with `.select('+passwordHash')`; the schema
   // hides it by default.
-  passwordHash: string;
+  passwordHash?: string;
   createdAt: Date;
   updatedAt: Date;
 }

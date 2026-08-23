@@ -114,7 +114,7 @@ const login = async (req: Request, res: Response) => {
     const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
     // Identical response for unknown email and wrong password so the
     // endpoint can't be used to discover which emails have accounts.
-    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
       res.status(401).json({ error: 'Invalid email or password' });
       return;
     }
@@ -216,7 +216,7 @@ const updatePassword = async (req: Request, res: Response) => {
       return;
     }
 
-    if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    if (!user.passwordHash || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
       // 403, deliberately not 401: the session is perfectly valid, it's the
       // re-authentication that failed. A future global 401 interceptor that
       // signs the user out would otherwise boot them for a typo.

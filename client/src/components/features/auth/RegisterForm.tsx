@@ -71,8 +71,8 @@ export default function RegisterForm({ onSubmit }: RegisterFormProps) {
           autoFocus
           required
           maxLength={50}
+          disabled={isSubmitting}
           className={inputClass}
-        />
       </div>
 
       <div>

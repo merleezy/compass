@@ -40,3 +40,11 @@ export interface TaskFilters {
   tags: string[];
   dueStatus: DueStatus[];
 }
+
+// The only user shape the auth API ever returns (see sanitizeUser in
+// authController) - no timestamps, never a password hash.
+export interface AuthUser {
+  id: string;
+  email: string;
+  displayName: string;
+}

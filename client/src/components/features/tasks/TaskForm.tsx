@@ -2,9 +2,17 @@ import { useState } from "react";
 import { CirclePlus } from "lucide-react";
 import FormCard from "../../ui/FormCard";
 import TagInput from "./TagInput";
+import { getApiError } from "../../../api/client";
 
 interface TaskFormProps {
-  onCreate: (title: string, description: string, dueDate: string | null, tags: string[]) => void;
+  // Returns a promise so the form can show progress and hold the modal open
+  // until the write actually lands.
+  onCreate: (
+    title: string,
+    description: string,
+    dueDate: string | null,
+    tags: string[],
+  ) => void | Promise<void>;
   onClose: () => void;
   existingTags?: string[];
 }
@@ -16,11 +24,25 @@ export default function TaskForm({ onCreate, onClose, existingTags = [] }: TaskF
   // useState([]) alone infers never[] (an array nothing can go into), so the
   // generic spells out what the array will hold
   const [tags, setTags] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit() {
-    if (!title.trim()) return;
-    onCreate(title.trim(), description.trim(), dueDate || null, tags);
-    onClose();
+  async function handleSubmit() {
+    if (!title.trim() || isSubmitting) return;
+
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      // Previously this fired and closed immediately, so a slow request looked
+      // like nothing had happened. Awaiting lets the button show progress.
+      await onCreate(title.trim(), description.trim(), dueDate || null, tags);
+      onClose();
+    } catch (err) {
+      // Keep the modal open on failure so the typed-in values survive.
+      setError(getApiError(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -40,6 +62,12 @@ export default function TaskForm({ onCreate, onClose, existingTags = [] }: TaskF
       title="New Task"
       footer="Add a due date to unlock priority grouping."
     >
+      {error && (
+        <div className="rounded-lg bg-error-light px-4 py-3 text-sm font-body text-text">
+          {error}
+        </div>
+      )}
+
       <div>
         <label className="block text-xs font-body font-bold text-text-muted uppercase tracking-wider mb-2">
           Task Name
@@ -51,6 +79,7 @@ export default function TaskForm({ onCreate, onClose, existingTags = [] }: TaskF
           onKeyDown={handleKeyDown}
           placeholder="e.g. Review pull requests"
           autoFocus
+          disabled={isSubmitting}
           className={inputClass}
         />
       </div>
@@ -67,6 +96,7 @@ export default function TaskForm({ onCreate, onClose, existingTags = [] }: TaskF
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Add any notes..."
           rows={3}
+          disabled={isSubmitting}
           className={`${inputClass} resize-none`}
         />
       </div>
@@ -83,6 +113,7 @@ export default function TaskForm({ onCreate, onClose, existingTags = [] }: TaskF
           type="date"
           value={dueDate}
           onChange={(e) => setDueDate(e.target.value)}
+          disabled={isSubmitting}
           className={`${inputClass} scheme-dark`}
         />
       </div>
@@ -100,12 +131,18 @@ export default function TaskForm({ onCreate, onClose, existingTags = [] }: TaskF
       <div className="pt-2">
         <button
           onClick={handleSubmit}
+          disabled={isSubmitting}
           className="w-full bg-primary text-white font-headline font-bold py-3.5 rounded-lg
+                     flex items-center justify-center gap-2
                      transition-all duration-150 shadow-[0_4px_14px_rgba(0,106,97,0.4)]
                      hover:bg-primary-dark hover:-translate-y-0.5
-                     hover:shadow-[0_6px_20px_rgba(0,106,97,0.5)] active:translate-y-0"
+                     hover:shadow-[0_6px_20px_rgba(0,106,97,0.5)] active:translate-y-0
+                     disabled:opacity-60 disabled:translate-y-0 disabled:shadow-none"
         >
-          Create Task
+          {isSubmitting && (
+            <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+          )}
+          {isSubmitting ? "Creating..." : "Create Task"}
         </button>
       </div>
     </FormCard>

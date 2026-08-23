@@ -39,6 +39,8 @@ To make the codebase maintainable and production-ready, our detailed project spe
   - Development bugs squashed, ESM configurations, optional catch bindings, and browser engine gotchas.
 - **[Production Readiness Guide](file:///home/isaac/Code/compass/docs/production-readiness.md)**
   - Standards and checklists for backend reliability, security hardening, database indexing, testing suites, and devops processes.
+- **[User Auth Implementation Plan](docs/user-auth-plan.md)**
+  - Active work plan for the `feat/user-auth-profiles` branch: completed phases, remaining phases, and locked-in decisions.
 - **[TypeScript Migration — Complete](file:///home/isaac/Code/compass/docs/typescript-migration.md)**
   - The JS→TS migration finished 2026-07-10 (full codebase on TS + ESM). Documents the final toolchain, what changed, and the TS concepts introduced.
 
@@ -56,6 +58,9 @@ Environment specifics worth knowing: Isaac develops in WSL (Ubuntu) using VS Cod
 
 These elements exist in the UI but have no functionality yet — do not treat them as bugs:
 
-- **Top bar avatar** is a hardcoded "I" initial in a rounded square. No auth system exists yet.
-- **Reflections, Goals, Settings pages** are empty stubs — navigation works but no content is rendered.
+- **Reflections and Goals pages** are empty stubs — navigation works but no content is rendered.
 - **Dashboard (HomePage)** shows a placeholder subtitle. No widgets yet.
+- **Settings page** is built but intentionally minimal: display name, read-only email, password change, sign out.
+  Per-user timezone and uploaded avatars are V2 (see `docs/roadmap.md`), not missing features.
+- The Top bar avatar shows the first letter of the signed-in user's display name and links to `/settings`.
+  It is a monogram by design, not a hardcoded placeholder — uploaded avatar images are a V2 item.

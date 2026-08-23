@@ -8,8 +8,12 @@ import {
   uncompleteTask,
 } from '../controllers/taskController.js';
 import validateObjectId from '../middleware/validateObjectId.js';
+import requireAuth from '../middleware/requireAuth.js';
 
 const router = express.Router();
+
+// Every task route operates on the signed-in user's data
+router.use(requireAuth);
 
 router.get('/', getTasks);
 router.post('/', createTask);

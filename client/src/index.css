@@ -49,6 +49,19 @@
   --font-body: 'Inter', sans-serif;
 }
 
+/* Tailwind v4's preflight resets buttons to `cursor: default` (a change from
+   v3). Rather than sprinkle `cursor-pointer` on every button, restore the
+   affordance once here for anything that is actually clickable. Disabled
+   controls keep the default arrow, which is the correct signal. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: scale(0.95) translateY(-4px); }
   to   { opacity: 1; transform: scale(1)    translateY(0);    }
@@ -56,6 +69,15 @@
 
 .animate-fade-in {
   animation: fadeIn 0.12s ease-out forwards;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0)   scale(1);    }
+}
+
+.animate-toast-in {
+  animation: toastIn 0.18s ease-out forwards;
 }
 
 @keyframes shimmer {

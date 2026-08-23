@@ -12,6 +12,15 @@ const habitLogSchema = new Schema<IHabitLog>(
       required: true,
     },
 
+    // Denormalized owner reference: lets us scope log queries by user without
+    // joining through Habit (e.g. "today's logs" in getHabitsToday).
+    user: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+
     // Using a string instead of a date object keeps "which day" unambiguous
     // regardless of timezones, which is important for a daily tracker
     date: {

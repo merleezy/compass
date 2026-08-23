@@ -78,3 +78,42 @@ This document serves as our knowledge base, tracking issues we encountered durin
 
 - **The Issue:** Local changes on the backend were not appearing in the frontend.
 - **The Resolution:** Vite read environmental variables from `.env` (pointing to production) instead of `.env.local` (which holds local overrides). Added `.env.local` to override local URLs to `http://localhost:5000/api`.
+
+### Axios Swallows the Server's Error Message
+
+- **The Issue:** Registering with an email that already existed showed the user "Request failed with status code 409" instead of the server's "Email already registered". The API was correct the whole time - `tests/auth.test.ts` already asserted the message.
+- **The Resolution:** The auth forms were doing `err instanceof Error ? err.message : String(err)`. An `AxiosError` *is* an `Error`, so that branch always won, and `err.message` is axios's own generic transport string. Switched both forms to the existing `getApiError` helper in `client/src/api/client.ts`, which reads `err.response.data.error`.
+- **The Lesson:** With axios, the error you catch describes the *transport*, not the response. The server's payload lives on `err.response.data` and has to be dug out deliberately.
+  The dangerous part is that `.message` returns a plausible-looking string rather than throwing, so the bug reads as "the API doesn't send a message" instead of "the client never looked".
+  Every catch that shows an API failure to a user should go through `getApiError`.
+
+### `overflow-x-auto` Clips Dropdowns Vertically
+
+- **The Issue:** The three-dot menu on the habits list was sliced in half by the edge of the card. The identical menu in the tasks list worked fine - the two components' markup was the same character for character.
+- **The Resolution:** `HabitList` wraps its table in `<div className="overflow-x-auto">` for horizontal scrolling on narrow screens; `TaskList` has no such wrapper. Extracted the shared dropdown into `components/ui/ActionMenu.tsx`, which portals the menu to `<body>` and positions it `fixed` from the trigger's bounding rect.
+- **The Lesson:** CSS will not let a box be `visible` on one axis and scrollable on the other. Set `overflow-x: auto` and the computed `overflow-y` is silently promoted from `visible` to `auto`, making the element a clipping container in *both* directions.
+  The tell is a popover clipping at a container edge rather than the viewport edge.
+  Removing the `overflow` is usually the wrong fix, since the next scroll container reintroduces it - portal the popover so it has no clipping ancestor at all.
+
+### Tailwind v4 Removed the Default Button Pointer
+
+- **The Issue:** The logout button didn't switch to a pointer cursor on hover. Investigating showed it was app-wide: only five elements in the codebase had ever behaved correctly, and each had a hand-written `cursor-pointer`.
+- **The Resolution:** Added one `@layer base` rule in `index.css` restoring `cursor: pointer` for `button:not(:disabled)`, `[role='button']`, `label[for]`, and `summary`.
+- **The Lesson:** Tailwind v4's preflight changed `button` from `cursor: pointer` to `cursor: default`, matching the raw user-agent default. It's an easy regression to miss on a v3→v4 upgrade because nothing breaks visually until you hover.
+  When a fix is needed on essentially every instance of an element, it belongs in a base layer, not sprinkled across components.
+
+### Refetching After a Mutation Causes a Spinner Flash
+
+- **The Issue:** Creating a habit felt broken - the modal closed instantly, the list blanked to "Loading habits...", and the new row appeared a second later.
+- **The Resolution:** Two separate causes. The forms had no `isSubmitting` state (and `TaskForm` never even awaited `onCreate`, so it closed before the request left the browser), and `handleCreate` called `fetchHabits()`, which flips `isLoading` back on and swaps the whole list for the page-level spinner. Forms now show a spinner and hold open until the write resolves; pages patch list state from the mutation's own response instead of refetching.
+- **The Lesson:** A create/update endpoint already returns the affected document, so refetching the list spends a round trip re-learning what you were just told - and reuses the *initial-load* spinner for a background update, which reads to the user as the data disappearing.
+  Distinguish "I have no data yet" from "I am updating data I already have"; only the first deserves a full-surface loading state.
+
+### `npm ci` Fails in CI on a Lock File That Works Locally
+
+- **The Issue:** The first CI run on the auth PR failed at `npm ci` with `Missing: @emnapi/core@1.11.3 from lock file`, even though the full server suite - 75 tests, typecheck, lint - had just passed locally against the same commit.
+- **The Resolution:** Not a code problem and not, as first assumed, a Node major mismatch: pinning CI to Node 24 changed nothing. The real split was the npm *patch* version. Local development ran npm 11.6.2; the runner resolved to 11.17.0, which records the peer dependencies of optional platform packages (`@napi-rs/wasm-runtime`, pulled in by vitest's rolldown and Tailwind's oxide binding) that the older npm left out. Regenerating both lock files under 11.17.0 added the missing entries - additively, with no change to any real dependency version - and `.nvmrc` now pins the exact patch rather than a floating major.
+- **The Lesson:** `npm test` never re-resolves the lock file - it runs against whatever is already in `node_modules` - so a lock that no longer matches `package.json` is invisible locally and only surfaces on a clean install. `npm ci` is the check, not `npm test`.
+  A lock file is an artifact of the exact npm that wrote it, and the resolution rules for optional and peer dependencies shift at patch level, so "same Node major" is not a close enough match to trust.
+  Reproduce a CI-only failure on CI's exact toolchain before theorising. Installing the runner's precise Node build reproduced this in one command, after a plausible-sounding wrong diagnosis had already cost a push and a full CI round trip.
+  Pin the toolchain to an exact version in a file both CI and local tooling read; a floating major re-introduces the drift the pin was meant to prevent.

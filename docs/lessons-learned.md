@@ -108,3 +108,11 @@ This document serves as our knowledge base, tracking issues we encountered durin
 - **The Resolution:** Two separate causes. The forms had no `isSubmitting` state (and `TaskForm` never even awaited `onCreate`, so it closed before the request left the browser), and `handleCreate` called `fetchHabits()`, which flips `isLoading` back on and swaps the whole list for the page-level spinner. Forms now show a spinner and hold open until the write resolves; pages patch list state from the mutation's own response instead of refetching.
 - **The Lesson:** A create/update endpoint already returns the affected document, so refetching the list spends a round trip re-learning what you were just told - and reuses the *initial-load* spinner for a background update, which reads to the user as the data disappearing.
   Distinguish "I have no data yet" from "I am updating data I already have"; only the first deserves a full-surface loading state.
+
+### `npm ci` Fails in CI on a Lock File That Works Locally
+
+- **The Issue:** The first CI run on the auth PR failed at `npm ci` with `Missing: @emnapi/core@1.11.3 from lock file`, even though the full server suite - 75 tests, typecheck, lint - had just passed locally against the same commit.
+- **The Resolution:** CI pinned `node-version: 22` (npm 10) while local development runs Node 24 (npm 11). `@napi-rs/wasm-runtime`, an optional transitive of vitest's rolldown, declares *peer* dependencies on `@emnapi/core` and `@emnapi/runtime`; npm 11 omits those entries for a platform where the optional parent isn't installed, and npm 10 treats their absence as the lock being out of sync. Added a root `.nvmrc` and switched both CI jobs to `node-version-file: .nvmrc`.
+- **The Lesson:** `npm test` never re-resolves the lock file - it runs against whatever is already in `node_modules` - so a lock that no longer matches `package.json` is invisible locally and only surfaces on a clean install. `npm ci` is the check, not `npm test`.
+  A lock file is an artifact of the npm version that wrote it, so a CI runner on a different major will reject work that passes on the developer's machine.
+  Pin the toolchain in one file both CI and local tooling can read, rather than as a literal in the workflow that silently drifts from whatever the team upgraded to.

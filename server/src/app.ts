@@ -54,12 +54,14 @@ app.use(
     secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
-    ...(process.env.NODE_ENV !== 'test' && {
-      store: new MongoDBStore({
-        mongoUrl: process.env.MONGODB_URI,
-        collectionName: 'sessions',
-      }),
-    }),
+    ...(process.env.NODE_ENV !== 'test'
+      ? {
+          store: new MongoDBStore({
+            mongoUrl: process.env.MONGODB_URI,
+            collectionName: 'sessions',
+          }),
+        }
+      : {}),
     cookie: {
       httpOnly: true,
       // Cross-origin frontend requires SameSite=None + Secure; see above for

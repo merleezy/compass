@@ -64,12 +64,17 @@ cd ../client && npm install
    ```
 
 3. **Create `server/.env`**:
-   Create a `.env` file inside the `server/` directory:
+   Copy the template and fill in your Mongo password:
 
-   ```env
-   PORT=5000
-   MONGODB_URI=mongodb://root:your_password_here@localhost:27017/compass?authSource=admin
+   ```bash
+   cp server/.env.example server/.env
    ```
+
+   `server/.env.example` is the canonical list of what the server reads, including
+   `SESSION_SECRET` and `CLIENT_ORIGIN`.
+   The defaults there are fine for local development.
+   In production `SESSION_SECRET` must be set or the server refuses to boot, and
+   `CLIENT_ORIGIN` must be the exact frontend URL or every signed-in request fails CORS.
 
 4. **Create `client/.env.local`** (for Vite):
    Create a `.env.local` file inside the `client/` directory:

@@ -493,13 +493,17 @@ export default function HomePage() {
                       aria-checked={h.completedToday}
                       aria-label={`Toggle habit ${h.name}`}
                       onClick={() => handleToggleHabit(h._id, h.completedToday)}
-                      className={`w-5 h-5 rounded-md shrink-0 flex items-center justify-center border transition-colors focus-ring ${
-                        h.completedToday
-                          ? 'bg-primary border-primary text-white'
-                          : 'bg-transparent border-border-strong hover:border-primary/70'
-                      }`}
+                      className="inline-flex items-center justify-center p-2.5 -m-2.5 sm:p-1.5 sm:-m-1.5 rounded-lg shrink-0 focus-ring"
                     >
-                      {h.completedToday ? <Check size={12} strokeWidth={3} /> : null}
+                      <span
+                        className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors ${
+                          h.completedToday
+                            ? 'bg-primary border-primary text-white'
+                            : 'bg-transparent border-border-strong hover:border-primary/70'
+                        }`}
+                      >
+                        {h.completedToday ? <Check size={12} strokeWidth={3} /> : null}
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -564,13 +568,17 @@ export default function HomePage() {
                         aria-checked={t.completed}
                         aria-label={`Toggle task ${t.title}`}
                         onClick={() => handleToggleTask(t._id, t.completed)}
-                        className={`mt-0.5 w-5 h-5 rounded-full shrink-0 flex items-center justify-center border transition-colors focus-ring ${
-                          t.completed
-                            ? 'bg-primary border-primary text-white'
-                            : 'bg-transparent border-border-strong hover:border-primary/70'
-                        }`}
+                        className="mt-0.5 inline-flex items-center justify-center p-2.5 -m-2.5 sm:p-1.5 sm:-m-1.5 rounded-lg shrink-0 focus-ring"
                       >
-                        {t.completed ? <Check size={12} strokeWidth={3} /> : null}
+                        <span
+                          className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
+                            t.completed
+                              ? 'bg-primary border-primary text-white'
+                              : 'bg-transparent border-border-strong hover:border-primary/70'
+                          }`}
+                        >
+                          {t.completed ? <Check size={12} strokeWidth={3} /> : null}
+                        </span>
                       </button>
                       <button
                         type="button"

@@ -35,13 +35,17 @@ export default function TaskItem({
           aria-checked={completed}
           aria-label={`Mark ${title} as ${completed ? 'incomplete' : 'complete'}`}
           onClick={() => onToggle(_id, completed)}
-          className={`mt-0.5 w-5 h-5 rounded-full shrink-0 flex items-center justify-center border transition-colors focus-ring ${
-            completed
-              ? 'bg-primary border-primary text-white'
-              : 'bg-transparent border-border-strong hover:border-primary/70'
-          }`}
+          className="mt-0.5 inline-flex items-center justify-center p-2.5 -m-2.5 sm:p-1.5 sm:-m-1.5 rounded-lg shrink-0 focus-ring"
         >
-          {completed ? <Check size={12} strokeWidth={3} /> : null}
+          <span
+            className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
+              completed
+                ? 'bg-primary border-primary text-white'
+                : 'bg-transparent border-border-strong hover:border-primary/70'
+            }`}
+          >
+            {completed ? <Check size={12} strokeWidth={3} /> : null}
+          </span>
         </button>
 
         <button
@@ -96,7 +100,7 @@ export default function TaskItem({
               onClick={() => onOpen(task)}
               aria-label={`Edit ${title}`}
               title="Edit details"
-              className="p-1.5 rounded-md text-text-muted hover:text-text hover:bg-surface-raised transition-colors focus-ring"
+              className="p-2 sm:p-1.5 rounded-md text-text-muted hover:text-text hover:bg-surface-raised transition-colors focus-ring"
             >
               <Pencil size={14} />
             </button>
@@ -105,7 +109,7 @@ export default function TaskItem({
               onClick={() => onDelete(_id)}
               aria-label={`Delete ${title}`}
               title="Delete"
-              className="p-1.5 rounded-md text-text-muted hover:text-error hover:bg-error-light transition-colors focus-ring"
+              className="p-2 sm:p-1.5 rounded-md text-text-muted hover:text-error hover:bg-error-light transition-colors focus-ring"
             >
               <Trash2 size={14} />
             </button>

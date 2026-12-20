@@ -63,13 +63,17 @@ export default function HabitItem({
           aria-checked={completedToday}
           aria-label={`Mark ${name} as ${completedToday ? 'incomplete' : 'complete'}`}
           onClick={() => onToggle(_id, completedToday)}
-          className={`mt-0.5 w-5 h-5 rounded-md shrink-0 flex items-center justify-center border transition-colors focus-ring ${
-            completedToday
-              ? 'bg-primary border-primary text-white'
-              : 'bg-transparent border-border-strong hover:border-primary/70'
-          }`}
+          className="mt-0.5 inline-flex items-center justify-center p-2.5 -m-2.5 sm:p-1.5 sm:-m-1.5 rounded-lg shrink-0 focus-ring"
         >
-          {completedToday ? <Check size={12} strokeWidth={3} /> : null}
+          <span
+            className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors ${
+              completedToday
+                ? 'bg-primary border-primary text-white'
+                : 'bg-transparent border-border-strong hover:border-primary/70'
+            }`}
+          >
+            {completedToday ? <Check size={12} strokeWidth={3} /> : null}
+          </span>
         </button>
 
         <button
@@ -110,7 +114,7 @@ export default function HabitItem({
             onClick={() => onOpen(habit)}
             aria-label={`Edit ${name}`}
             title="Edit details"
-            className="p-1.5 rounded-md text-text-muted hover:text-text hover:bg-surface-raised transition-colors focus-ring"
+            className="p-2 sm:p-1.5 rounded-md text-text-muted hover:text-text hover:bg-surface-raised transition-colors focus-ring"
           >
             <Pencil size={14} />
           </button>
@@ -119,7 +123,7 @@ export default function HabitItem({
             onClick={() => onDelete(_id)}
             aria-label={`Delete ${name}`}
             title="Delete"
-            className="p-1.5 rounded-md text-text-muted hover:text-error hover:bg-error-light transition-colors focus-ring"
+            className="p-2 sm:p-1.5 rounded-md text-text-muted hover:text-error hover:bg-error-light transition-colors focus-ring"
           >
             <Trash2 size={14} />
           </button>

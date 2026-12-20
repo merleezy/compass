@@ -56,11 +56,11 @@ Environment specifics worth knowing: Isaac develops in WSL (Ubuntu) using VS Cod
 
 ## Known Stubs & Deferred UI
 
-These elements exist in the UI but have no functionality yet — do not treat them as bugs:
+These elements exist in the UI but have no functionality yet - do not treat them as bugs:
 
-- **Reflections and Goals pages** are empty stubs — navigation works but no content is rendered.
-- **Dashboard (HomePage)** shows a placeholder subtitle. No widgets yet.
-- **Settings page** is built but intentionally minimal: display name, read-only email, password change, sign out.
-  Per-user timezone and uploaded avatars are V2 (see `docs/roadmap.md`), not missing features.
-- The Top bar avatar shows the first letter of the signed-in user's display name and links to `/settings`.
-  It is a monogram by design, not a hardcoded placeholder — uploaded avatar images are a V2 item.
+- **Reflections and Goals pages** render intentional `Planned for V2` placeholder cards with navigation back to Dashboard.
+- **Dashboard (`HomePage`)** displays a live overview of today's habits, priority tasks, summary metrics, and a local-only inline daily intention.
+Server-side persistence for daily intentions is deferred to a later update.
+- **Settings page** is built and intentionally focused: display name, read-only email, password change, and sign out.
+Per-user timezone and uploaded avatars are V2 (see `docs/roadmap.md`), not missing features.
+- The sidebar account block shows the signed-in user's monogram, display name, and email, and opens a popover for Account settings, Keyboard shortcuts, and Sign out.

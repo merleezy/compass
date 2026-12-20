@@ -1,7 +1,5 @@
-import type { ReactNode } from 'react'
-// LucideIcon is the component type every lucide-react icon shares — it lets
-// callers pass the icon itself (e.g. `icon={CirclePlus}`) as a prop.
-import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 
 interface FormCardProps {
   icon?: LucideIcon;
@@ -21,23 +19,15 @@ export default function FormCard({
   className = '',
 }: FormCardProps) {
   return (
-    <section className={`bg-surface rounded-xl p-8 shadow-sm ${className}`}>
-      <div className="flex items-center gap-2 mb-6">
-        {Icon ? <Icon size={20} className="text-primary" /> : null}
-        <h3 className="text-lg font-headline font-bold text-text">
-          {title}
-        </h3>
+    <section className={`bg-surface border border-border rounded-xl p-6 ${className}`}>
+      <div className="flex items-center gap-2 mb-5">
+        {Icon ? <Icon size={17} className="text-primary-light shrink-0" /> : null}
+        <h2 className="text-sm font-headline font-semibold text-text">{title}</h2>
       </div>
 
-      <div className="space-y-5">
-        {children}
-      </div>
+      <div className="space-y-4">{children}</div>
 
-      {footer ? (
-        <p className="text-[10px] text-center text-text-muted mt-4 font-body italic">
-          {footer}
-        </p>
-      ) : null}
+      {footer ? <p className="text-xs text-center text-text-muted mt-4">{footer}</p> : null}
     </section>
-  )
+  );
 }

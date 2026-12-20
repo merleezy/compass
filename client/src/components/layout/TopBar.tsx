@@ -1,75 +1,42 @@
-import { Menu, LogOut } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Menu, Plus } from 'lucide-react';
 
 interface TopBarProps {
-  collapsed: boolean;
+  title: string;
   onMenuClick: () => void;
-  // First letter of the signed-in user's display name
-  userInitial: string;
-  // Full display name, used for the avatar's accessible label
-  userName: string;
-  onLogout: () => void;
+  onQuickAdd: () => void;
 }
 
-export default function TopBar({
-  collapsed,
-  onMenuClick,
-  userInitial,
-  userName,
-  onLogout,
-}: TopBarProps) {
+// Mobile-only compact header. On desktop (lg+), pages start directly with their
+// own heading and primary action so no empty 64px chrome eats vertical space.
+export default function TopBar({ title, onMenuClick, onQuickAdd }: TopBarProps) {
   return (
     <header
-      className={`fixed top-0 right-0 z-40 h-16 bg-bg
-                  flex items-center justify-between px-6
-                  transition-all duration-300
-                  /* On desktop, left edge follows the sidebar width */
-                  lg:px-10
-                  ${collapsed ? 'lg:left-16' : 'lg:left-64'}
-                  /* On mobile the topbar spans the full width */
-                  left-0`}
+      className="lg:hidden sticky top-0 z-30 h-14 px-4 bg-bg/95 backdrop-blur-sm
+                 border-b border-border flex items-center justify-between"
     >
-      {/* Hamburger: mobile only */}
       <button
+        type="button"
         onClick={onMenuClick}
-        className="lg:hidden p-2 -ml-2 rounded-lg text-text-muted
-                   hover:text-text hover:bg-white/5 transition-colors"
-        aria-label="Toggle menu"
+        aria-label="Open navigation menu"
+        className="inline-flex items-center justify-center w-9 h-9 -ml-1.5 rounded-lg
+                   text-text-secondary hover:text-text hover:bg-surface-subtle
+                   transition-colors focus-ring"
       >
-        <Menu size={22} />
+        <Menu size={20} />
       </button>
 
-      {/* Spacer so the avatar stays right on desktop where hamburger is hidden */}
-      <div className="hidden lg:block" />
+      <span className="text-sm font-headline font-semibold text-text truncate">{title}</span>
 
-      <div className="flex items-center gap-3">
-        {/* Avatar doubles as the entry point to account settings. It renders a
-            monogram for now; swapping in a real image later only changes what
-            lives inside this link. */}
-        <Link
-          to="/settings"
-          className="w-9 h-9 rounded-lg bg-slate-700
-                     flex items-center justify-center
-                     select-none shrink-0
-                     ring-2 ring-transparent transition-all
-                     hover:bg-slate-600 hover:ring-primary/60
-                     focus-visible:outline-none focus-visible:ring-primary"
-          aria-label={`Account settings for ${userName}`}
-          title="Account settings"
-        >
-          <span className="text-white font-headline font-bold text-sm">{userInitial}</span>
-        </Link>
-
-        <button
-          onClick={onLogout}
-          className="p-2 rounded-lg text-text-muted
-                     hover:text-error hover:bg-error-light transition-colors"
-          aria-label="Log out"
-          title="Log out"
-        >
-          <LogOut size={20} />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={onQuickAdd}
+        aria-label="Quick add"
+        className="inline-flex items-center justify-center w-9 h-9 -mr-1.5 rounded-lg
+                   bg-primary-soft text-primary-light hover:bg-primary hover:text-white
+                   transition-colors focus-ring"
+      >
+        <Plus size={18} />
+      </button>
     </header>
   );
 }

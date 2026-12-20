@@ -1,48 +1,60 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap');
 
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* ======================
    LIGHT THEME (archived)
-   ====================== 
-  --color-bg: #f7f9fb;
+   ======================
+  --color-sidebar: #f3f5f8;
+  --color-bg: #fafbfc;
   --color-surface: #ffffff;
-  --color-surface-subtle: #e8eff3;
-  --color-surface-raised: #e1e9ee;
-  --color-sidebar: #0f172a;
-  --color-text: #2a3439;
-  --color-text-muted: #566166;
-  --color-primary: #006a61;
+  --color-surface-subtle: #f1f5f9;
+  --color-surface-raised: #e6ecf2;
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  --color-primary: #007a6e;
+  --color-primary-hover: #00665c;
   --color-primary-dark: #005d55;
-  --color-primary-light: #89f5e7;
-  --color-border: #a9b4b9;
-  --color-progress-track: #d8e3fb;
-  --color-error: #9f403d;
-  --color-error-light: #fe8983;
+  --color-primary-soft: rgba(0, 122, 110, 0.10);
+  --color-primary-light: #007a6e;
+  --color-border: rgba(15, 23, 42, 0.09);
+  --color-border-strong: rgba(15, 23, 42, 0.18);
+  --color-progress-track: #e2e8f0;
+  --color-amber: #b45309;
+  --color-amber-soft: rgba(217, 119, 6, 0.12);
+  --color-error: #dc2626;
+  --color-error-light: rgba(220, 38, 38, 0.10);
 */
 
 @theme {
-  /* Backgrounds */
-  --color-bg: #1a1c1e;
-  --color-surface: #33363d;
-  --color-surface-subtle: #3d4045;
-  --color-surface-raised: #45494f;
-  --color-sidebar: #0f1113;
+  /* Backgrounds - tight obsidian layer ramp */
+  --color-sidebar: #0b0d10;
+  --color-bg: #0f1216;
+  --color-surface: #151921;
+  --color-surface-subtle: #1b202a;
+  --color-surface-raised: #222834;
 
   /* Text */
-  --color-text: #f1f5f9;
-  --color-text-muted: #a9b4b9;
+  --color-text: #eef2f6;
+  --color-text-secondary: #9aa5b4;
+  --color-text-muted: #788496;
 
-  /* Primary */
+  /* Primary teal accent */
   --color-primary: #00a394;
+  --color-primary-hover: #00b8a7;
   --color-primary-dark: #00877a;
-  --color-primary-light: #89f5e7;
+  --color-primary-soft: rgba(0, 163, 148, 0.14);
+  --color-primary-light: #5eead4;
 
-  /* Borders & feedback */
-  --color-border: #4d5157;
-  --color-progress-track: #1a1c1e;
+  /* Borders & semantic feedback */
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.15);
+  --color-progress-track: #0b0d10;
+  --color-amber: #fbbf24;
+  --color-amber-soft: rgba(245, 158, 11, 0.14);
   --color-error: #f87171;
-  --color-error-light: #521b18;
+  --color-error-light: rgba(248, 113, 113, 0.14);
 
   /* Fonts */
   --font-headline: 'Manrope', sans-serif;
@@ -50,41 +62,132 @@
 }
 
 /* Tailwind v4's preflight resets buttons to `cursor: default` (a change from
-   v3). Rather than sprinkle `cursor-pointer` on every button, restore the
-   affordance once here for anything that is actually clickable. Disabled
-   controls keep the default arrow, which is the correct signal. */
+   v3). Restore the pointer affordance once here for anything clickable while
+   leaving disabled controls with the default arrow. */
 @layer base {
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']),
+  [role='checkbox']:not([aria-disabled='true']),
   label[for],
   summary {
     cursor: pointer;
   }
 }
 
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--color-bg),
+    0 0 0 4px var(--color-primary);
+}
+
+.input-ring:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.drawer-selected-row {
+  background-color: var(--color-primary-soft);
+  box-shadow: inset 2px 0 0 var(--color-primary);
+}
+
+.intention-card {
+  background: linear-gradient(90deg, var(--color-primary-soft) 0%, var(--color-surface) 58%);
+  border-left: 2px solid var(--color-primary);
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.intention-card:focus-within {
+  border-color: var(--color-border-strong);
+  border-left-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary-soft);
+}
+
+.intention-card .intention-hint-focus {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.intention-card:focus-within .intention-hint-focus {
+  opacity: 1;
+}
+
+.intention-card .intention-clear-btn {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.intention-card:focus-within .intention-clear-btn.has-value {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 @keyframes fadeIn {
-  from { opacity: 0; transform: scale(0.95) translateY(-4px); }
-  to   { opacity: 1; transform: scale(1)    translateY(0);    }
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.12s ease-out forwards;
+  animation: fadeIn 0.14s ease-out forwards;
 }
 
 @keyframes toastIn {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
-  to   { opacity: 1; transform: translateY(0)   scale(1);    }
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .animate-toast-in {
   animation: toastIn 0.18s ease-out forwards;
 }
 
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.16s ease-out forwards;
+}
+
 @keyframes shimmer {
-  from { transform: translateX(-100%); }
-  to   { transform: translateX(200%); }
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(220%);
+  }
 }
 
 .animate-shimmer {
-  animation: shimmer 0.7s ease-in-out forwards;
+  animation: shimmer 0.85s ease-in-out forwards;
 }

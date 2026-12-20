@@ -90,15 +90,19 @@ export default function ActionMenu({ items, label }: ActionMenuProps) {
   return (
     <>
       <button
+        type="button"
         ref={buttonRef}
-        onClick={() => setOpen((o) => !o)}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
         aria-label={label}
         aria-expanded={open}
-        className="text-text-muted hover:text-text transition-colors
+        className="p-1.5 rounded-md text-text-muted hover:text-text hover:bg-surface-raised transition-colors
                    opacity-100 md:opacity-0 md:group-hover:opacity-100
-                   focus-visible:opacity-100 aria-expanded:opacity-100"
+                   focus-visible:opacity-100 aria-expanded:opacity-100 focus-ring"
       >
-        <EllipsisVertical size={18} />
+        <EllipsisVertical size={16} />
       </button>
 
       {open &&
@@ -107,21 +111,22 @@ export default function ActionMenu({ items, label }: ActionMenuProps) {
             ref={menuRef}
             style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
             className="fixed z-50 rounded-xl bg-surface border border-border
-                       shadow-lg overflow-hidden animate-fade-in"
+                       shadow-2xl overflow-hidden animate-fade-in p-1"
           >
             {items.map(({ label: itemLabel, icon: Icon, onClick, variant = 'default' }) => (
               <button
+                type="button"
                 key={itemLabel}
                 onClick={() => {
                   setOpen(false);
                   onClick();
                 }}
-                className={`flex items-center gap-2.5 w-full px-4 py-2.5
-                            text-sm font-body transition-colors
+                className={`flex items-center gap-2.5 w-full px-3 py-2 rounded-lg
+                            text-xs font-medium transition-colors focus-ring
                             ${
                               variant === 'danger'
-                                ? 'text-error hover:text-red-300 hover:bg-error/10'
-                                : 'text-text-muted hover:text-text hover:bg-surface-subtle'
+                                ? 'text-error hover:bg-error-light'
+                                : 'text-text-secondary hover:text-text hover:bg-surface-subtle'
                             }`}
               >
                 <Icon size={14} className="shrink-0" />

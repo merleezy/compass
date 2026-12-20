@@ -1,56 +1,63 @@
-import HabitItem from './HabitItem'
-import ListCard from '../../ui/ListCard'
-import type { Habit } from '../../../types'
+import { Plus } from 'lucide-react';
+import HabitItem from './HabitItem';
+import type { Habit } from '../../../types';
 
 interface HabitListProps {
   habits: Habit[];
+  selectedId?: string | null;
   onToggle: (id: string, isCurrentlyCompleted: boolean) => void;
+  onOpen: (habit: Habit) => void;
   onDelete: (id: string) => void;
-  onEdit: (id: string, name: string, description: string) => void;
   onAdd: () => void;
 }
 
-export default function HabitList({ habits, onToggle, onDelete, onEdit, onAdd }: HabitListProps) {
-  const actions = (
-    <button
-      onClick={onAdd}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                 bg-primary text-white text-xs font-headline font-bold
-                 hover:bg-primary-dark transition-colors
-                 shadow-[0_2px_8px_rgba(0,106,97,0.35)]"
-    >
-      + New Habit
-    </button>
-  )
-
+export default function HabitList({
+  habits,
+  selectedId = null,
+  onToggle,
+  onOpen,
+  onDelete,
+  onAdd,
+}: HabitListProps) {
   return (
-    <ListCard title="Today's Focus" actions={actions}>
-      {/* overflow-x-auto lets the table scroll horizontally on narrow screens */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="text-text-muted text-[11px] uppercase tracking-widest
-                 font-body font-bold border-b border-white/5">
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Habit Name</th>
-              <th className="px-4 py-3 font-medium hidden sm:table-cell">Streak</th>
-              {/* Empty header for the actions column */}
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody className="text-sm divide-y divide-white/5">
-            {habits.map(habit => (
-              <HabitItem
-                key={habit._id}
-                habit={habit}
-                onToggle={onToggle}
-                onDelete={onDelete}
-                onEdit={onEdit}
-              />
-            ))}
-          </tbody>
-        </table>
+    <section className="bg-surface border border-border rounded-xl overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border text-xs font-medium text-text-muted">
+        <span>Habit</span>
+        <div className="flex items-center gap-3">
+          <span className="hidden sm:inline w-24 text-right">Streak</span>
+          <span className="w-16 text-right">Actions</span>
+        </div>
       </div>
-    </ListCard>
-  )
+
+      {habits.length === 0 ? (
+        <div className="px-6 py-12 text-center">
+          <p className="text-sm font-medium text-text mb-1">No habits yet</p>
+          <p className="text-xs text-text-muted mb-4">
+            Start small with one daily ritual using the quick-add bar above.
+          </p>
+          <button
+            type="button"
+            onClick={onAdd}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-headline font-semibold bg-primary text-white hover:bg-primary-hover transition-colors focus-ring"
+          >
+            <Plus size={14} />
+            Create first habit
+          </button>
+        </div>
+      ) : (
+        <div className="divide-y divide-border">
+          {habits.map((habit) => (
+            <HabitItem
+              key={habit._id}
+              habit={habit}
+              selected={selectedId === habit._id}
+              onToggle={onToggle}
+              onOpen={onOpen}
+              onDelete={onDelete}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
 }

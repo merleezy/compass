@@ -3,17 +3,16 @@ import { UserRound } from 'lucide-react';
 import FormCard from '../../ui/FormCard';
 import { getApiError } from '../../../api/client';
 
-const DISPLAY_NAME_MAX = 50; // mirrors the User schema's maxlength
+const DISPLAY_NAME_MAX = 50;
 
 interface ProfileFormProps {
   displayName: string;
   email: string;
-  // Rejects with the server's message when the update fails
   onSave: (displayName: string) => Promise<void>;
 }
 
 const inputClass =
-  'w-full bg-surface-subtle rounded-lg px-4 py-3 text-base sm:text-sm font-body text-text placeholder:text-text-muted/50 focus:outline-none focus:ring-2 focus:ring-border disabled:opacity-60';
+  'w-full bg-surface-subtle border border-border rounded-lg px-3 py-2 text-base sm:text-sm text-text placeholder:text-text-muted input-ring disabled:opacity-60 transition-colors';
 
 export default function ProfileForm({ displayName, email, onSave }: ProfileFormProps) {
   const [value, setValue] = useState(displayName);
@@ -21,7 +20,6 @@ export default function ProfileForm({ displayName, email, onSave }: ProfileFormP
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const trimmed = value.trim();
-  // Nothing to save when the field is empty or still matches what's stored.
   const isDirty = trimmed.length > 0 && trimmed !== displayName;
 
   async function handleSubmit(e: React.FormEvent) {
@@ -32,8 +30,6 @@ export default function ProfileForm({ displayName, email, onSave }: ProfileFormP
     setIsSubmitting(true);
     try {
       await onSave(trimmed);
-      // Collapse any whitespace the user typed so the field matches what the
-      // server stored - otherwise the form still looks dirty after saving.
       setValue(trimmed);
     } catch (err) {
       setError(getApiError(err));
@@ -44,19 +40,22 @@ export default function ProfileForm({ displayName, email, onSave }: ProfileFormP
 
   return (
     <FormCard icon={UserRound} title="Profile">
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {error && (
-          <div className="rounded-lg bg-error-light px-4 py-3 text-sm font-body text-text">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-lg bg-error-light border border-error/30 px-3.5 py-2.5 text-xs font-medium text-error"
+          >
             {error}
           </div>
-        )}
+        ) : null}
 
         <div>
           <label
             htmlFor="settings-display-name"
-            className="block text-xs font-body font-bold text-text-muted uppercase tracking-wider mb-2"
+            className="block text-xs font-medium text-text-secondary mb-1.5"
           >
-            Display Name
+            Display name
           </label>
           <input
             id="settings-display-name"
@@ -68,7 +67,7 @@ export default function ProfileForm({ displayName, email, onSave }: ProfileFormP
             required
             className={inputClass}
           />
-          <p className="text-xs font-body text-text-muted mt-2">
+          <p className="text-xs text-text-muted mt-1.5">
             Shown across Compass. Its first letter is your avatar.
           </p>
         </div>
@@ -76,21 +75,19 @@ export default function ProfileForm({ displayName, email, onSave }: ProfileFormP
         <div>
           <label
             htmlFor="settings-email"
-            className="block text-xs font-body font-bold text-text-muted uppercase tracking-wider mb-2"
+            className="block text-xs font-medium text-text-secondary mb-1.5"
           >
             Email
           </label>
-          {/* Read-only: changing an email is a credential change that needs a
-              verification round trip, which ships with the V2 email flows. */}
           <input
             id="settings-email"
             type="email"
             value={email}
             readOnly
             disabled
-            className={`${inputClass} cursor-not-allowed`}
+            className={`${inputClass} cursor-not-allowed text-text-muted`}
           />
-          <p className="text-xs font-body text-text-muted mt-2">
+          <p className="text-xs text-text-muted mt-1.5">
             Email changes need verification - coming in a later release.
           </p>
         </div>
@@ -99,14 +96,14 @@ export default function ProfileForm({ displayName, email, onSave }: ProfileFormP
           <button
             type="submit"
             disabled={!isDirty || isSubmitting}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg
-                       bg-primary text-white text-sm font-headline font-bold
-                       transition-colors hover:bg-primary-dark
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg
+                       bg-primary text-white text-xs font-headline font-semibold
+                       transition-colors hover:bg-primary-hover focus-ring
                        disabled:opacity-40 disabled:pointer-events-none"
           >
-            {isSubmitting && (
-              <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-            )}
+            {isSubmitting ? (
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+            ) : null}
             {isSubmitting ? 'Saving...' : 'Save changes'}
           </button>
         </div>

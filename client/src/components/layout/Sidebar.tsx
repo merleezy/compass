@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Compass,
@@ -5,144 +6,269 @@ import {
   Repeat2,
   CircleCheck,
   Trophy,
+  BookOpen,
   Settings,
-  Brain,
-  ChevronLeft,
-  ChevronRight,
+  LogOut,
+  Search,
+  PanelLeftClose,
+  ChevronsUpDown,
+  Keyboard,
   X,
 } from 'lucide-react';
 
-const navItems = [
+const workspaceNav = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/habits', icon: Repeat2, label: 'Habits' },
   { to: '/tasks', icon: CircleCheck, label: 'Tasks' },
-  { to: '/reflections', icon: Brain, label: 'Reflections' },
+];
+
+const comingSoonNav = [
+  { to: '/reflections', icon: BookOpen, label: 'Reflections' },
   { to: '/goals', icon: Trophy, label: 'Goals' },
-  { to: '/settings', icon: Settings, label: 'Settings' },
 ];
 
 interface SidebarProps {
-  collapsed: boolean;
-  // Dispatch<SetStateAction<boolean>> is the exact type of a useState setter:
-  // it accepts either a boolean or an updater function like (c) => !c.
-  setCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
+  hidden: boolean;
+  onHide: () => void;
   mobileOpen: boolean;
-  setMobileOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  onCloseMobile: () => void;
+  onOpenCommand: () => void;
+  onOpenShortcuts: () => void;
+  userName: string;
+  userEmail: string;
+  onLogout: () => void;
+  onNavigateSettings: () => void;
 }
 
-export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }: SidebarProps) {
+export default function Sidebar({
+  hidden,
+  onHide,
+  mobileOpen,
+  onCloseMobile,
+  onOpenCommand,
+  onOpenShortcuts,
+  userName,
+  userEmail,
+  onLogout,
+  onNavigateSettings,
+}: SidebarProps) {
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+        setAccountOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [accountOpen]);
+
+  const userInitial = (userName || '?').charAt(0).toUpperCase();
+
+  const renderNavLink = (
+    item: { to: string; icon: typeof LayoutDashboard; label: string },
+    mutedBadge?: string,
+  ) => {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        onClick={onCloseMobile}
+        className={({ isActive }) =>
+          `flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium border transition-colors focus-ring ${
+            isActive
+              ? 'bg-primary-soft border-primary/30 text-text'
+              : 'border-transparent text-text-secondary hover:text-text hover:bg-surface-subtle'
+          }`
+        }
+      >
+        {({ isActive }) => (
+          <>
+            <Icon
+              size={16}
+              className={`shrink-0 ${isActive ? 'text-primary-light' : 'text-text-muted'}`}
+            />
+            <span className="truncate">{item.label}</span>
+            {mutedBadge ? (
+              <span className="ml-auto px-1.5 py-0.5 rounded bg-surface-subtle text-xs text-text-muted">
+                {mutedBadge}
+              </span>
+            ) : null}
+          </>
+        )}
+      </NavLink>
+    );
+  };
+
   return (
     <aside
-      className={`
-        fixed inset-y-0 left-0 z-50 bg-sidebar flex flex-col py-8
-        transition-all duration-300 ease-in-out
-        /* Mobile: full-width drawer, slides in/out */
-        w-72
-        ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
-        /* Desktop: always visible, width toggles between 64 and 16 */
-        lg:translate-x-0
-        ${collapsed ? 'lg:w-16' : 'lg:w-64'}
-      `}
+      aria-label="Primary navigation"
+      className={`fixed inset-y-0 left-0 z-50 lg:z-20 h-dvh w-64 bg-sidebar border-r border-border
+                  flex flex-col transition-all duration-200 ease-out
+                  ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
+                  lg:translate-x-0 lg:[&>*]:min-w-60
+                  ${
+                    hidden
+                      ? 'lg:w-0 lg:border-r-0 lg:overflow-hidden lg:opacity-0 lg:pointer-events-none'
+                      : 'lg:w-60 lg:opacity-100'
+                  }`}
     >
-      {/* ── Logo ──────────────────────────────────────────────────── */}
-      <div
-        className={`mb-10 flex items-center overflow-hidden
-                       transition-all duration-300 relative
-                       ${collapsed ? 'lg:justify-center lg:px-0 lg:gap-0 pl-6 pr-2 gap-3' : 'lg:px-6 pl-6 pr-2 gap-3'}`}
-      >
-        <div
-          className="shrink-0 p-2.5 rounded-xl bg-primary
-                        shadow-[0_6px_10px_rgba(0,163,148,0.3)]"
+      {/* Brand header */}
+      <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+        <NavLink
+          to="/dashboard"
+          onClick={onCloseMobile}
+          className="flex items-center gap-2.5 min-w-0 rounded-lg focus-ring"
         >
-          <Compass size={22} className="text-white" />
-        </div>
+          <span className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center bg-primary-soft border border-primary/30 text-primary-light">
+            <Compass size={17} />
+          </span>
+          <span className="text-left min-w-0">
+            <span className="block text-sm font-headline font-semibold tracking-tight text-text leading-tight">
+              Compass
+            </span>
+            <span className="block text-xs text-text-muted leading-tight">Personal OS</span>
+          </span>
+        </NavLink>
 
-        {/* Text — hidden when collapsed on desktop */}
-        <div
-          className={`transition-all duration-300 overflow-hidden whitespace-nowrap
-                         ${collapsed ? 'lg:w-0 lg:opacity-0' : 'w-auto opacity-100'}`}
-        >
-          <h1 className="text-white font-headline font-bold tracking-tight text-xl">Compass</h1>
-          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-body">
-            Personal Dashboard
-          </p>
-        </div>
-
-        {/* Mobile-only close button */}
         <button
-          onClick={() => setMobileOpen(false)}
-          className="lg:hidden absolute right-3 shrink-0 p-1.5 rounded-lg text-slate-400
-                     hover:text-white hover:bg-white/10 transition-colors"
-          aria-label="Close menu"
+          type="button"
+          onClick={() => {
+            setAccountOpen(false);
+            onHide();
+          }}
+          aria-label="Hide sidebar"
+          title="Hide sidebar ([)"
+          className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md text-text-muted hover:text-text hover:bg-surface-subtle transition-colors focus-ring shrink-0"
         >
-          <X size={20} />
+          <PanelLeftClose size={15} />
+        </button>
+
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          aria-label="Close navigation menu"
+          className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-md text-text-muted hover:text-text hover:bg-surface-subtle transition-colors focus-ring"
+        >
+          <X size={18} />
         </button>
       </div>
 
-      {/* ── Nav Links ─────────────────────────────────────────────── */}
-      <nav
-        className={`flex-1 space-y-1 transition-all duration-300
-                       ${collapsed ? 'lg:px-1' : 'px-4'}`}
-      >
-        {navItems.map((item) => {
-          const { to, icon: Icon, label } = item;
-          return (
-            <NavLink
-              key={to}
-              to={to}
-              onClick={() => setMobileOpen(false)} // close drawer on mobile nav
-              title={collapsed ? label : undefined} // tooltip when icon-only
-              className={({ isActive }) =>
-                `flex items-center py-3 rounded-lg text-sm font-body
-               transition-colors duration-150 group relative
-               ${collapsed ? 'lg:justify-center lg:px-0 lg:gap-0 px-4 gap-3' : 'px-4 gap-3'}
-               ${
-                 isActive
-                   ? 'bg-primary text-white font-semibold'
-                   : 'text-slate-400 hover:text-white hover:bg-white/5'
-               }`
-              }
-            >
-              <>
-                <Icon size={18} className="shrink-0" />
+      {/* Quick command trigger */}
+      <div className="px-3 mb-3">
+        <button
+          type="button"
+          onClick={() => {
+            onCloseMobile();
+            onOpenCommand();
+          }}
+          title="Open command palette (Cmd/Ctrl+K)"
+          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-border bg-surface text-xs text-text-muted hover:text-text hover:border-border-strong transition-colors focus-ring"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <Search size={14} className="shrink-0" />
+            <span className="truncate">Jump or create...</span>
+          </span>
+          <kbd className="px-1.5 py-0.5 rounded bg-surface-subtle border border-border text-xs font-mono text-text-secondary shrink-0">
+            Cmd K
+          </kbd>
+        </button>
+      </div>
 
-                {/* Label — hidden when collapsed on desktop */}
-                <span
-                  className={`font-headline tracking-wide whitespace-nowrap
-                                  overflow-hidden transition-all duration-300
-                                  ${collapsed ? 'lg:w-0 lg:opacity-0' : 'w-auto opacity-100'}`}
-                >
-                  {label}
-                </span>
+      {/* Navigation groups */}
+      <nav className="flex-1 overflow-y-auto px-3 space-y-5">
+        <div>
+          <div className="px-2.5 mb-1.5 text-xs font-medium text-text-muted">Workspace</div>
+          <div className="space-y-1">{workspaceNav.map((item) => renderNavLink(item))}</div>
+        </div>
 
-                {/* Tooltip for icon-only mode */}
-                {collapsed && (
-                  <span
-                    className="hidden lg:block absolute left-full ml-3 px-2.5 py-1.5
-                                   rounded-lg bg-surface border border-border
-                                   text-text text-xs font-body whitespace-nowrap
-                                   opacity-0 group-hover:opacity-100 pointer-events-none
-                                   transition-opacity duration-150 shadow-lg z-50"
-                  >
-                    {label}
-                  </span>
-                )}
-              </>
-            </NavLink>
-          );
-        })}
+        <div>
+          <div className="px-2.5 mb-1.5 text-xs font-medium text-text-muted">Coming Soon</div>
+          <div className="space-y-1">
+            {comingSoonNav.map((item) => renderNavLink(item, 'Soon'))}
+          </div>
+        </div>
       </nav>
 
-      {/* ── Collapse toggle (desktop only) ────────────────────────── */}
-      <button
-        onClick={() => setCollapsed((c) => !c)}
-        className="hidden lg:flex items-center justify-center mx-auto mt-4
-                   w-8 h-8 rounded-lg text-slate-400 hover:text-white
-                   hover:bg-white/10 transition-colors"
-        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-      >
-        {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-      </button>
+      {/* Account footer popover */}
+      <div ref={accountRef} className="p-3 border-t border-border relative">
+        {accountOpen && !hidden ? (
+          <div
+            role="menu"
+            aria-label="Account actions"
+            className="absolute bottom-full left-3 right-3 mb-2 rounded-xl bg-surface border border-border shadow-2xl p-1.5 z-50 animate-fade-in"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAccountOpen(false);
+                onCloseMobile();
+                onNavigateSettings();
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-text hover:bg-surface-subtle transition-colors focus-ring"
+            >
+              <Settings size={14} className="text-text-muted shrink-0" />
+              Account settings
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAccountOpen(false);
+                onCloseMobile();
+                onOpenShortcuts();
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-text hover:bg-surface-subtle transition-colors focus-ring"
+            >
+              <Keyboard size={14} className="text-text-muted shrink-0" />
+              Keyboard shortcuts
+            </button>
+            <div className="my-1 border-t border-border" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAccountOpen(false);
+                onLogout();
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-error hover:bg-error-light transition-colors focus-ring"
+            >
+              <LogOut size={14} className="shrink-0" />
+              Sign out
+            </button>
+          </div>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => setAccountOpen((o) => !o)}
+          aria-haspopup="menu"
+          aria-expanded={accountOpen}
+          aria-label="Open account menu"
+          className="w-full flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-surface-subtle transition-colors focus-ring text-left"
+        >
+          <span className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center bg-surface-raised border border-border-strong text-xs font-headline font-semibold text-text">
+            {userInitial}
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-xs font-semibold text-text truncate">{userName}</span>
+            <span className="block text-xs text-text-muted truncate">{userEmail}</span>
+          </span>
+          <ChevronsUpDown size={14} className="text-text-muted shrink-0" />
+        </button>
+      </div>
     </aside>
   );
 }

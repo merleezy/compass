@@ -92,3 +92,22 @@ Both were planned phases on `feat/user-auth-profiles` and dropped 2026-08-22 as 
 
 - **Net Worth Tracker:** Log asset and liability balances.
 - **Cash Flow Forecaster:** Input recurring revenues and expenses to chart projected balances over 5–20 years using return rate sliders.
+
+---
+
+### Phase 4: Desktop App & Live Sync
+
+#### Desktop Shell (Progressive Path)
+
+- **Step 1 - Installable PWA:** Add a Web App Manifest and icons so Compass can install as a standalone desktop window with minimal effort.
+- **Step 2 - Native Desktop Wrapper:** Package the existing React + Vite client with **Tauri** (preferred for small bundle size, low memory use, system tray access, native notifications, and a global quick-capture shortcut).
+**Electron** remains the all-TypeScript fallback if native Node integration is ever needed.
+- **Auth Considerations:** Custom desktop protocols such as `tauri://` do not behave identically to same-site browser cookies.
+Plan to support OS Keychain-backed token auth alongside (or instead of) cross-origin session cookies when packaging the desktop app.
+
+#### Live Sync Between Web & Desktop
+
+- **Online Real-Time Sync (Server-Sent Events):** Add an authenticated `GET /api/events` SSE endpoint scoped to the signed-in `userId`.
+Whenever a habit, task, or daily intention changes, the server emits a lightweight update event so every open browser tab and desktop window updates immediately without polling.
+- **Offline-First Sync (Deferred):** Keep online real-time sync separate from full offline editing.
+True offline-first support requires local storage queues, retry logic, and conflict resolution (or CRDTs), which is significantly more complex and should wait until the core desktop app and SSE sync are proven useful.

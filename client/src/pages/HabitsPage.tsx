@@ -1,43 +1,52 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Plus } from 'lucide-react';
 import api, { getApiError } from '../api/client';
 import ProgressCard from '../components/ui/ProgressCard';
 import HabitList from '../components/features/habits/HabitList';
-import HabitForm from '../components/features/habits/HabitForm';
-import Modal from '../components/ui/Modal';
+import HabitDrawer from '../components/features/habits/HabitDrawer';
 import { useToast } from '../context/ToastContext';
+import { useShell } from '../components/layout/shellContext';
 import type { Habit } from '../types';
 
 export default function HabitsPage() {
   const { showToast } = useToast();
+  const { openCreateModal, onHabitCreated } = useShell();
+
   const [habits, setHabits] = useState<Habit[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [quickName, setQuickName] = useState('');
+  const [isQuickAdding, setIsQuickAdding] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Detect the browser's local IANA timezone once (e.g. "America/Chicago").
-  // This is passed to every API call so the server uses the correct local date
-  // instead of UTC, which would cause habits to "reset" at 7 PM CDT.
+  // Detect the browser's local IANA timezone once (e.g. "America/Chicago") so
+  // the server computes completion state for the user's local calendar day.
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const fetchHabits = useCallback(async () => {
     setIsLoading(true);
     try {
-      // The typed annotation is our contract that this endpoint serves
-      // Habit objects (with the computed per-day fields)
       const { data } = await api.get<Habit[]>('/habits/today', { params: { tz } });
       setHabits(data);
     } catch (err) {
-      console.error('Failed to fetch habits', err);
+      showToast(getApiError(err));
     } finally {
       setIsLoading(false);
     }
-  }, [tz]);
+  }, [showToast, tz]);
 
   useEffect(() => {
     fetchHabits();
   }, [fetchHabits]);
 
+  // Patch habits created via global shortcuts (H / Cmd+K / mobile +) directly
+  // into state without triggering a full list refetch.
+  useEffect(() => {
+    return onHabitCreated((habit) => {
+      setHabits((prev) => (prev.some((h) => h._id === habit._id) ? prev : [...prev, habit]));
+    });
+  }, [onHabitCreated]);
+
   const handleToggle = async (habitId: string, isCurrentlyCompleted: boolean) => {
-    // Optimistically flip the checkbox
     setHabits((prev) =>
       prev.map((h) => (h._id === habitId ? { ...h, completedToday: !isCurrentlyCompleted } : h)),
     );
@@ -47,42 +56,52 @@ export default function HabitsPage() {
         ? await api.delete(`/habits/${habitId}/log`, { params: { tz } })
         : await api.post(`/habits/${habitId}/log`, null, { params: { tz } });
 
-      // Both log and unlog now return currentStreak — patch it into state
-      // so the badge updates live without a full refetch
       if (typeof res.data.currentStreak === 'number') {
         setHabits((prev) =>
-          prev.map((h) => (h._id === habitId ? { ...h, currentStreak: res.data.currentStreak } : h)),
+          prev.map((h) =>
+            h._id === habitId
+              ? {
+                  ...h,
+                  currentStreak: res.data.currentStreak,
+                  longestStreak: Math.max(h.longestStreak, res.data.currentStreak),
+                }
+              : h,
+          ),
         );
       }
     } catch (err) {
-      console.error('Failed to toggle habits', err);
-
-      // Roll back the optimistic update if the API call failed
+      showToast(getApiError(err));
       setHabits((prev) =>
         prev.map((h) => (h._id === habitId ? { ...h, completedToday: isCurrentlyCompleted } : h)),
       );
     }
   };
 
-  // No try/catch here on purpose: a create error belongs to the form, which
-  // keeps the modal open and shows it inline next to the fields. A toast would
-  // be wrong here - it appears away from the input the user has to correct.
-  const handleCreate = async (name: string, description: string) => {
-    const { data } = await api.post<Habit>('/habits', { name, description });
-    // The response already describes the new habit, so append it instead of
-    // refetching. Refetching would swap the whole list for the page-level
-    // spinner - the "it disappears, then reappears a second later" flash.
-    // A habit that was just created can't have been logged yet, so the two
-    // per-day fields GET /habits/today computes are known to be empty.
-    setHabits((prev) => [...prev, { ...data, completedToday: false, currentStreak: 0 }]);
+  const handleQuickAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickName.trim();
+    if (!trimmed || isQuickAdding) return;
+
+    setIsQuickAdding(true);
+    try {
+      const { data } = await api.post<Habit>('/habits', { name: trimmed, description: '' });
+      setHabits((prev) => [...prev, { ...data, completedToday: false, currentStreak: 0 }]);
+      setQuickName('');
+      showToast(`Added habit "${data.name}"`, 'success');
+    } catch (err) {
+      showToast(getApiError(err));
+    } finally {
+      setIsQuickAdding(false);
+    }
   };
 
   const handleDelete = async (habitId: string) => {
     try {
       await api.delete(`/habits/${habitId}`);
       setHabits((prev) => prev.filter((h) => h._id !== habitId));
+      if (selectedId === habitId) setSelectedId(null);
+      showToast('Habit deleted', 'success');
     } catch (err) {
-      console.error('Failed to delete habit', err);
       showToast(getApiError(err));
     }
   };
@@ -90,59 +109,109 @@ export default function HabitsPage() {
   const handleEdit = async (habitId: string, name: string, description: string) => {
     try {
       const { data } = await api.put<Habit>(`/habits/${habitId}`, { name, description });
-      // Patch just the edited fields. The PUT response is the raw document,
-      // so it has no completedToday - merging the whole thing in would wipe
-      // the checkbox state that only /habits/today knows about.
+      // Merge only edited fields because PUT /habits/:id does not include
+      // the computed completedToday field returned by /habits/today.
       setHabits((prev) =>
         prev.map((h) =>
           h._id === habitId ? { ...h, name: data.name, description: data.description } : h,
         ),
       );
+      showToast('Habit updated', 'success');
     } catch (err) {
-      console.error('Failed to edit habit', err);
       showToast(getApiError(err));
+      throw err;
     }
   };
 
   const completedCount = habits.filter((h) => h.completedToday).length;
   const totalCount = habits.length;
+  const selectedHabit = habits.find((h) => h._id === selectedId) ?? null;
 
   return (
-    <div>
-      {/* Page heading */}
-      <div className="mb-10">
-        <h2 className="text-3xl md:text-4xl font-headline font-extrabold text-text tracking-tight mb-2">
-          Habits
-        </h2>
-        <p className="text-text-muted font-body italic">Small actions, compounding results.</p>
+    <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-headline font-semibold tracking-tight text-text">
+            Habits
+          </h1>
+          <p className="text-sm text-text-muted mt-1">Small actions, compounding results.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => openCreateModal('habit')}
+          title="New habit (H)"
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-headline font-semibold bg-primary text-white hover:bg-primary-hover transition-colors focus-ring"
+        >
+          <Plus size={14} />
+          <span>New habit</span>
+          <kbd className="hidden sm:inline-block ml-0.5 px-1 rounded bg-white/15 border border-white/25 text-xs font-mono text-white">
+            H
+          </kbd>
+        </button>
       </div>
 
-      <div className="space-y-6 lg:space-y-8">
-        <ProgressCard completed={completedCount} total={totalCount} title="Daily Habits Progress" />
+      <ProgressCard completed={completedCount} total={totalCount} title="Today" />
 
-        {isLoading ? (
-          <div className="bg-surface rounded-xl p-8 shadow-sm">
-            <div className="flex items-center gap-3 text-text-muted">
-              <div className="h-5 w-5 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-              <span className="font-body">Loading habits...</span>
+      <form
+        onSubmit={handleQuickAdd}
+        className="bg-surface border border-border rounded-xl p-2 flex items-center gap-2 focus-within:border-primary/60 transition-colors"
+      >
+        <Plus size={15} className="ml-2 text-text-muted shrink-0" />
+        <input
+          id="habit-quick-input"
+          type="text"
+          value={quickName}
+          onChange={(e) => setQuickName(e.target.value)}
+          placeholder="Add a habit and press Enter..."
+          aria-label="Quick add habit"
+          disabled={isQuickAdding}
+          className="flex-1 bg-transparent py-1.5 text-sm text-text placeholder:text-text-muted focus:outline-none disabled:opacity-60"
+        />
+        <button
+          type="submit"
+          disabled={isQuickAdding || !quickName.trim()}
+          className="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-subtle border border-border text-text hover:border-border-strong transition-colors focus-ring disabled:opacity-50 disabled:pointer-events-none"
+        >
+          {isQuickAdding ? 'Adding...' : 'Add'}
+        </button>
+      </form>
+
+      {isLoading ? (
+        <div className="bg-surface border border-border rounded-xl divide-y divide-border overflow-hidden">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="px-4 py-4 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 flex-1">
+                <div className="w-5 h-5 rounded-md bg-surface-subtle animate-pulse" />
+                <div className="space-y-2 flex-1 max-w-xs">
+                  <div className="h-3.5 rounded bg-surface-subtle animate-pulse w-3/4" />
+                  <div className="h-3 rounded bg-surface-subtle/70 animate-pulse w-1/2" />
+                </div>
+              </div>
+              <div className="h-5 w-16 rounded-full bg-surface-subtle animate-pulse" />
             </div>
-          </div>
-        ) : (
-          <HabitList
-            habits={habits}
-            onToggle={handleToggle}
-            onDelete={handleDelete}
-            onEdit={handleEdit}
-            onAdd={() => setModalOpen(true)}
-          />
-        )}
-      </div>
-
-      {modalOpen && (
-        <Modal onClose={() => setModalOpen(false)}>
-          <HabitForm onCreate={handleCreate} onClose={() => setModalOpen(false)} />
-        </Modal>
+          ))}
+        </div>
+      ) : (
+        <HabitList
+          habits={habits}
+          selectedId={selectedId}
+          onToggle={handleToggle}
+          onOpen={(habit) => setSelectedId(habit._id)}
+          onDelete={handleDelete}
+          onAdd={() => openCreateModal('habit')}
+        />
       )}
+
+      {selectedHabit ? (
+        <HabitDrawer
+          key={selectedHabit._id}
+          habit={selectedHabit}
+          onClose={() => setSelectedId(null)}
+          onSave={handleEdit}
+          onDelete={handleDelete}
+          onToggle={handleToggle}
+        />
+      ) : null}
     </div>
   );
 }

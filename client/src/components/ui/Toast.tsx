@@ -14,25 +14,22 @@ interface ToastViewportProps {
   onDismiss: (id: number) => void;
 }
 
-// Per-variant presentation. Borrowing the border-l-4 accent from TaskItem
-// keeps toasts reading as part of the same card language.
-const variantStyles: Record<ToastVariant, { border: string; icon: typeof CircleAlert; iconColor: string }> = {
-  error: { border: 'border-error', icon: CircleAlert, iconColor: 'text-error' },
-  success: { border: 'border-primary', icon: CircleCheck, iconColor: 'text-primary' },
+const variantStyles: Record<
+  ToastVariant,
+  { border: string; icon: typeof CircleAlert; iconColor: string }
+> = {
+  error: { border: 'border-l-error', icon: CircleAlert, iconColor: 'text-error' },
+  success: { border: 'border-l-primary', icon: CircleCheck, iconColor: 'text-primary-light' },
 };
 
-// Purely presentational: it renders whatever it's handed and reports dismissals
-// upward. All the timing and queue logic lives in ToastProvider.
 export default function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
   if (toasts.length === 0) return null;
 
   return createPortal(
     <div
-      // polite (not assertive) so a screen reader finishes the current
-      // sentence before announcing - these are never urgent enough to interrupt.
       aria-live="polite"
-      className="fixed bottom-6 right-6 z-[60] flex flex-col gap-3
-                 w-[calc(100vw-3rem)] max-w-sm pointer-events-none"
+      className="fixed bottom-4 right-4 z-[90] flex flex-col gap-2
+                 w-[calc(100vw-2rem)] max-w-sm pointer-events-none"
     >
       {toasts.map(({ id, message, variant }) => {
         const { border, icon: Icon, iconColor } = variantStyles[variant];
@@ -40,18 +37,19 @@ export default function ToastViewport({ toasts, onDismiss }: ToastViewportProps)
           <div
             key={id}
             role="status"
-            className={`pointer-events-auto flex items-start gap-3 px-4 py-3
-                        rounded-lg border-l-4 ${border}
-                        bg-surface shadow-lg animate-toast-in`}
+            className={`pointer-events-auto flex items-center gap-3 px-3.5 py-2.5
+                        rounded-lg border border-border border-l-[3px] ${border}
+                        bg-surface shadow-2xl animate-toast-in`}
           >
-            <Icon size={18} className={`${iconColor} shrink-0 mt-0.5`} />
-            <p className="flex-1 text-sm font-body text-text leading-snug">{message}</p>
+            <Icon size={16} className={`${iconColor} shrink-0`} />
+            <p className="flex-1 text-xs font-medium text-text leading-snug">{message}</p>
             <button
+              type="button"
               onClick={() => onDismiss(id)}
               aria-label="Dismiss notification"
-              className="shrink-0 text-text-muted hover:text-text transition-colors mt-0.5"
+              className="shrink-0 p-1 rounded text-text-muted hover:text-text hover:bg-surface-subtle transition-colors focus-ring"
             >
-              <X size={16} />
+              <X size={14} />
             </button>
           </div>
         );

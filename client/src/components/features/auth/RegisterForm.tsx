@@ -5,14 +5,11 @@ import { getApiError } from '../../../api/client';
 const MIN_PASSWORD_LENGTH = 8;
 
 interface RegisterFormProps {
-  // Returns a promise so the form can disable itself while submitting;
-  // rejects with a message when validation fails server-side.
   onSubmit: (email: string, password: string, displayName: string) => Promise<void>;
 }
 
-// Shared input styling for the auth screens (mirrors HabitForm inputs)
 const inputClass =
-  'w-full bg-surface-subtle rounded-lg px-4 py-3 text-base sm:text-sm font-body text-text placeholder:text-text-muted/50 focus:outline-none focus:ring-2 focus:ring-border';
+  'w-full bg-surface-subtle border border-border rounded-lg px-3 py-2 text-base sm:text-sm text-text placeholder:text-text-muted input-ring disabled:opacity-60 transition-colors';
 
 export default function RegisterForm({ onSubmit }: RegisterFormProps) {
   const [displayName, setDisplayName] = useState('');
@@ -25,8 +22,6 @@ export default function RegisterForm({ onSubmit }: RegisterFormProps) {
     e.preventDefault();
     if (!displayName.trim() || !email.trim() || isSubmitting) return;
 
-    // Mirror the server's rule so users get instant feedback without a
-    // round trip; the server re-validates regardless.
     if (password.length < MIN_PASSWORD_LENGTH) {
       setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
       return;
@@ -37,9 +32,6 @@ export default function RegisterForm({ onSubmit }: RegisterFormProps) {
     try {
       await onSubmit(email.trim(), password, displayName.trim());
     } catch (err) {
-      // getApiError digs out the server's `{ error }` body (e.g. "Email already
-      // registered"); err.message would only ever say "Request failed with
-      // status code 409".
       setError(getApiError(err));
     } finally {
       setIsSubmitting(false);
@@ -47,19 +39,22 @@ export default function RegisterForm({ onSubmit }: RegisterFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      {error && (
-        <div className="rounded-lg bg-error-light px-4 py-3 text-sm font-body text-text">
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-lg bg-error-light border border-error/30 px-3.5 py-2.5 text-xs font-medium text-error"
+        >
           {error}
         </div>
-      )}
+      ) : null}
 
       <div>
         <label
           htmlFor="register-name"
-          className="block text-xs font-body font-bold text-text-muted uppercase tracking-wider mb-2"
+          className="block text-xs font-medium text-text-secondary mb-1.5"
         >
-          Display Name
+          Display name
         </label>
         <input
           id="register-name"
@@ -79,7 +74,7 @@ export default function RegisterForm({ onSubmit }: RegisterFormProps) {
       <div>
         <label
           htmlFor="register-email"
-          className="block text-xs font-body font-bold text-text-muted uppercase tracking-wider mb-2"
+          className="block text-xs font-medium text-text-secondary mb-1.5"
         >
           Email
         </label>
@@ -99,12 +94,10 @@ export default function RegisterForm({ onSubmit }: RegisterFormProps) {
       <div>
         <label
           htmlFor="register-password"
-          className="block text-xs font-body font-bold text-text-muted uppercase tracking-wider mb-2"
+          className="block text-xs font-medium text-text-secondary mb-1.5"
         >
-          Password
-          <span className="normal-case tracking-normal ml-1 font-normal">
-            (min {MIN_PASSWORD_LENGTH} characters)
-          </span>
+          Password{' '}
+          <span className="text-text-muted font-normal">(min {MIN_PASSWORD_LENGTH} chars)</span>
         </label>
         <input
           id="register-password"
@@ -120,19 +113,25 @@ export default function RegisterForm({ onSubmit }: RegisterFormProps) {
         />
       </div>
 
-      <div className="pt-2">
+      <div className="pt-1">
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-primary text-white font-headline font-bold py-3.5 rounded-lg transition-all duration-150 shadow-[0_4px_14px_rgba(0,106,97,0.4)] hover:bg-primary-dark hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(0,106,97,0.5)] active:translate-y-0 disabled:opacity-60 disabled:pointer-events-none"
+          className="w-full inline-flex items-center justify-center gap-2 bg-primary text-white text-sm font-headline font-semibold py-2.5 rounded-lg transition-colors hover:bg-primary-hover focus-ring disabled:opacity-60 disabled:pointer-events-none"
         >
-          {isSubmitting ? 'Creating account...' : 'Create Account'}
+          {isSubmitting ? (
+            <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+          ) : null}
+          {isSubmitting ? 'Creating account...' : 'Create account'}
         </button>
       </div>
 
-      <p className="text-sm font-body text-text-muted text-center">
+      <p className="text-xs text-text-muted text-center pt-1">
         Already have an account?{' '}
-        <Link to="/login" className="text-primary font-semibold hover:text-primary-dark">
+        <Link
+          to="/login"
+          className="text-primary-light font-medium hover:underline rounded focus-ring"
+        >
           Sign in
         </Link>
       </p>

@@ -3,14 +3,11 @@ import { Link } from 'react-router-dom';
 import { getApiError } from '../../../api/client';
 
 interface LoginFormProps {
-  // Returns a promise so the form can disable itself while submitting;
-  // rejects with a message when credentials are wrong.
   onSubmit: (email: string, password: string) => Promise<void>;
 }
 
-// Shared input styling for the auth screens (mirrors HabitForm inputs)
 const inputClass =
-  'w-full bg-surface-subtle rounded-lg px-4 py-3 text-base sm:text-sm font-body text-text placeholder:text-text-muted/50 focus:outline-none focus:ring-2 focus:ring-border';
+  'w-full bg-surface-subtle border border-border rounded-lg px-3 py-2 text-base sm:text-sm text-text placeholder:text-text-muted input-ring disabled:opacity-60 transition-colors';
 
 export default function LoginForm({ onSubmit }: LoginFormProps) {
   const [email, setEmail] = useState('');
@@ -27,8 +24,6 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
     try {
       await onSubmit(email.trim(), password);
     } catch (err) {
-      // Surface the server's message ("Invalid email or password") rather than
-      // axios's generic "Request failed with status code 401".
       setError(getApiError(err));
     } finally {
       setIsSubmitting(false);
@@ -36,17 +31,20 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      {error && (
-        <div className="rounded-lg bg-error-light px-4 py-3 text-sm font-body text-text">
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-lg bg-error-light border border-error/30 px-3.5 py-2.5 text-xs font-medium text-error"
+        >
           {error}
         </div>
-      )}
+      ) : null}
 
       <div>
         <label
           htmlFor="login-email"
-          className="block text-xs font-body font-bold text-text-muted uppercase tracking-wider mb-2"
+          className="block text-xs font-medium text-text-secondary mb-1.5"
         >
           Email
         </label>
@@ -67,7 +65,7 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
       <div>
         <label
           htmlFor="login-password"
-          className="block text-xs font-body font-bold text-text-muted uppercase tracking-wider mb-2"
+          className="block text-xs font-medium text-text-secondary mb-1.5"
         >
           Password
         </label>
@@ -84,19 +82,25 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
         />
       </div>
 
-      <div className="pt-2">
+      <div className="pt-1">
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-primary text-white font-headline font-bold py-3.5 rounded-lg transition-all duration-150 shadow-[0_4px_14px_rgba(0,106,97,0.4)] hover:bg-primary-dark hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(0,106,97,0.5)] active:translate-y-0 disabled:opacity-60 disabled:pointer-events-none"
+          className="w-full inline-flex items-center justify-center gap-2 bg-primary text-white text-sm font-headline font-semibold py-2.5 rounded-lg transition-colors hover:bg-primary-hover focus-ring disabled:opacity-60 disabled:pointer-events-none"
         >
-          {isSubmitting ? 'Signing in...' : 'Sign In'}
+          {isSubmitting ? (
+            <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+          ) : null}
+          {isSubmitting ? 'Signing in...' : 'Sign in'}
         </button>
       </div>
 
-      <p className="text-sm font-body text-text-muted text-center">
+      <p className="text-xs text-text-muted text-center pt-1">
         New to Compass?{' '}
-        <Link to="/register" className="text-primary font-semibold hover:text-primary-dark">
+        <Link
+          to="/register"
+          className="text-primary-light font-medium hover:underline rounded focus-ring"
+        >
           Create an account
         </Link>
       </p>

@@ -6,7 +6,7 @@ import MongoDBStore from 'connect-mongo';
 import habitRoutes from './routes/habits.js';
 import taskRoutes from './routes/tasks.js';
 import authRoutes from './routes/auth.js';
-import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS } from './config.js';
+import { SESSION_COOKIE_BASE_OPTIONS, SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS } from './config.js';
 
 // Fail fast in production: an insecure fallback secret would let anyone
 // forge session cookies. In dev/test a placeholder keeps local runs simple.
@@ -36,14 +36,11 @@ app.use(
   }),
 );
 
-// Server-side sessions stored in Mongo. In production the frontend is
-// cross-origin (Vercel), so the cookie must be SameSite=None + Secure.
-// In dev/test both apps live on localhost, which browsers already treat as
-// same-site and trustworthy: Lax + insecure keeps cookies working over
-// plain HTTP. Critically, express-session refuses to emit a secure cookie
-// over an unencrypted connection at all, so `secure: true` in dev would
-// mean no session cookie is ever sent - the bug behind "logged in but all
-// requests are 401".
+// Server-side sessions stored in Mongo. Production requests are proxied
+// same-origin through Vercel (/api/* -> Railway), so SameSite=Lax + Secure
+// works as a first-party cookie even under iOS Safari's ITP. In dev/test
+// secure is false because express-session refuses to emit a secure cookie
+// over plain HTTP (which causes "logged in but all requests are 401").
 // The store owns its connection via mongoUrl because app.ts loads before
 // connectDB() resolves. Under vitest (NODE_ENV=test) we keep express-
 // session's default MemoryStore: sessions only need to live for one test
@@ -63,12 +60,7 @@ app.use(
         }
       : {}),
     cookie: {
-      httpOnly: true,
-      // Cross-origin frontend requires SameSite=None + Secure; see above for
-      // why dev/test relaxes to Lax + insecure.
-      ...(process.env.NODE_ENV === 'production'
-        ? { sameSite: 'none', secure: true }
-        : { sameSite: 'lax', secure: false }),
+      ...SESSION_COOKIE_BASE_OPTIONS,
       maxAge: SESSION_MAX_AGE_MS,
     },
   }),
@@ -82,7 +74,7 @@ app.use('/api/habits', habitRoutes);
 app.use('/api/tasks', taskRoutes);
 
 // Health Check
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'Compass API is running' });
 });
 

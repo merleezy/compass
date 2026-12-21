@@ -1,11 +1,12 @@
 import axios from 'axios';
 
-// Single axios instance for the whole app. `withCredentials` makes the
-// browser send (and accept) the session cookie on every cross-origin
-// request; without it, login would appear to succeed but the session
-// cookie would never be stored, so every later call would be anonymous.
+// Single axios instance for the whole app. Requests default to the same-origin
+// `/api` path (proxied by Vite in dev and Vercel in prod) so the session cookie
+// stays first-party across mobile browsers like iOS Safari (ITP).
+// `withCredentials` ensures cookies are still sent when an explicit cross-origin
+// `VITE_API_URL` is configured.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   withCredentials: true,
 });
 

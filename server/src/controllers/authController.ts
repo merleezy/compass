@@ -3,7 +3,7 @@ import type { HydratedDocument } from 'mongoose';
 import bcrypt from 'bcryptjs';
 import User, { EMAIL_PATTERN } from '../models/User.js';
 import type { IUser } from '../types/models.js';
-import { SESSION_COOKIE_NAME } from '../config.js';
+import { SESSION_COOKIE_BASE_OPTIONS, SESSION_COOKIE_NAME } from '../config.js';
 
 const BCRYPT_COST = 10;
 const MIN_PASSWORD_LENGTH = 8;
@@ -136,7 +136,7 @@ const login = async (req: Request, res: Response) => {
 const logout = (req: Request, res: Response) => {
   // Destroy server-side session data, then clear the client cookie.
   req.session.destroy(() => {
-    res.clearCookie(SESSION_COOKIE_NAME);
+    res.clearCookie(SESSION_COOKIE_NAME, SESSION_COOKIE_BASE_OPTIONS);
     res.status(200).json({ message: 'Logged out' });
   });
 };

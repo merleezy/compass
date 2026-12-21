@@ -18,10 +18,18 @@ export default function Modal({
   const titleId = useId();
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
+  // Capture focus once on mount and restore it only on unmount so parent
+  // re-renders passing a fresh inline onClose never steal focus out of inputs.
   useEffect(() => {
     returnFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
+    return () => {
+      returnFocusRef.current?.focus();
+    };
+  }, []);
+
+  useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -31,7 +39,6 @@ export default function Modal({
     document.addEventListener('keydown', handler);
     return () => {
       document.removeEventListener('keydown', handler);
-      returnFocusRef.current?.focus();
     };
   }, [onClose]);
 

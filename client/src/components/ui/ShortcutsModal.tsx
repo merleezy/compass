@@ -54,11 +54,19 @@ export default function ShortcutsModal({ onClose }: ShortcutsModalProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
+  // Capture/restore focus only on mount and unmount so parent re-renders
+  // passing a fresh inline onClose do not bounce focus back and forth.
   useEffect(() => {
     returnFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeBtnRef.current?.focus();
 
+    return () => {
+      returnFocusRef.current?.focus();
+    };
+  }, []);
+
+  useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -68,7 +76,6 @@ export default function ShortcutsModal({ onClose }: ShortcutsModalProps) {
     document.addEventListener('keydown', handler);
     return () => {
       document.removeEventListener('keydown', handler);
-      returnFocusRef.current?.focus();
     };
   }, [onClose]);
 

@@ -24,10 +24,19 @@ export default function Drawer({
   const titleId = useId();
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
+  // Capture focus once on mount and restore it only on unmount. Keeping this
+  // separate from the keydown effect ensures re-renders (e.g. typing inside a
+  // drawer form, which recreates onSaveShortcut) never steal focus back out.
   useEffect(() => {
     returnFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
+    return () => {
+      returnFocusRef.current?.focus();
+    };
+  }, []);
+
+  useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && onSaveShortcut) {
         e.preventDefault();
@@ -42,7 +51,6 @@ export default function Drawer({
     document.addEventListener('keydown', handler);
     return () => {
       document.removeEventListener('keydown', handler);
-      returnFocusRef.current?.focus();
     };
   }, [onClose, onSaveShortcut]);
 
